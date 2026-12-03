@@ -37,9 +37,7 @@ export function LoginForm() {
         errors={fieldErrors?.password}
       />
 
-      <SubmitButton pendingLabel="Entrando…" className="bg-slate-900 text-white hover:bg-slate-700">
-        Entrar
-      </SubmitButton>
+      <SubmitButton pendingLabel="Entrando…">Entrar</SubmitButton>
     </form>
   );
 }

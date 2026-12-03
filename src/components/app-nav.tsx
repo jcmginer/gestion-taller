@@ -6,10 +6,20 @@ import { isActivePath, NAV_ITEMS } from "@/lib/routes";
 
 /**
  * Navegación principal: barra inferior en móvil y columna lateral en escritorio.
+ * La ruta actual (para marcar la sección activa) solo se conoce al recibir la petición,
+ * así que va dentro de un `<Suspense>` con `AppNavFallback` como respaldo.
  */
 export function AppNav() {
   const pathname = usePathname();
+  return <NavMarkup pathname={pathname} />;
+}
 
+/** La misma navegación sin marcar la sección activa, mientras se conoce la ruta. */
+export function AppNavFallback() {
+  return <NavMarkup pathname={null} />;
+}
+
+function NavMarkup({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Principal"
@@ -17,7 +27,7 @@ export function AppNav() {
     >
       <ul className="grid grid-cols-4 md:flex md:flex-col md:gap-1 md:p-3">
         {NAV_ITEMS.map((item) => {
-          const active = isActivePath(item.href, pathname);
+          const active = pathname !== null && isActivePath(item.href, pathname);
           return (
             <li key={item.href}>
               <Link

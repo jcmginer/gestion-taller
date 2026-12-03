@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./support/test";
+import { expect, submitForm, test } from "./support/test";
 import { createTestUser, deleteTestUser, loginThroughUi, type TestUser } from "./support/users";
 import { seedCustomers, seedVehicles } from "./support/workshops";
 
@@ -18,20 +18,6 @@ test.afterEach(async ({ page }) => {
 /** Lista de vehículos: tarjetas en móvil y tabla en escritorio (solo una es visible). */
 function vehicleList(page: Page) {
   return page.getByRole("region", { name: "Lista de vehículos" });
-}
-
-/**
- * Margen para la respuesta de una Server Action. Con la máquina cargada, el servidor de
- * desarrollo puede tardar más de los 5 s por defecto de `expect` (ver revisión 006).
- */
-const SERVER_ACTION_TIMEOUT = 20_000;
-
-/** Envía el formulario y espera a que el servidor responda (el botón deja de estar en «Guardando…»). */
-async function submitForm(page: Page, buttonName: string) {
-  await page.getByRole("button", { name: buttonName }).click();
-  await expect(page.getByRole("button", { name: "Guardando…" })).toHaveCount(0, {
-    timeout: SERVER_ACTION_TIMEOUT,
-  });
 }
 
 function plateField(page: Page) {

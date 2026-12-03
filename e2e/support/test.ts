@@ -1,6 +1,6 @@
-import { test as base } from "@playwright/test";
+import { expect, type Page, test as base } from "@playwright/test";
 
-export { expect } from "@playwright/test";
+export { expect };
 
 /**
  * `test` de Playwright que oculta el indicador de desarrollo de Next.js:
@@ -17,3 +17,29 @@ export const test = base.extend({
     await provide(page);
   },
 });
+
+/**
+ * Margen para la respuesta de una Server Action. Con la máquina cargada, el servidor de
+ * desarrollo puede tardar más de los 5 s por defecto de `expect` (ver revisión 006).
+ */
+export const SERVER_ACTION_TIMEOUT = 20_000;
+
+/**
+ * Envía el formulario pulsando el botón y espera a que llegue la respuesta de la Server Action.
+ * Se espera a la respuesta (no a que desaparezca «Guardando…»): así el margen se aplica
+ * aunque el botón no llegue a pintarse en estado de envío (ver revisión 010).
+ */
+export async function submitForm(page: Page, buttonName: string): Promise<void> {
+  const response = page.waitForResponse(
+    (candidate) =>
+      candidate.request().method() === "POST" &&
+      candidate.request().headers()["next-action"] !== undefined,
+    { timeout: SERVER_ACTION_TIMEOUT },
+  );
+  await page.getByRole("button", { name: buttonName, exact: true }).click();
+  await response;
+  // Con la respuesta ya recibida, React termina de aplicarla (y de navegar si redirige).
+  await expect(page.getByRole("button", { name: /…$/ })).toHaveCount(0, {
+    timeout: SERVER_ACTION_TIMEOUT,
+  });
+}

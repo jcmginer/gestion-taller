@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:e2e": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON e2e/support/build-for-e2e.ts",
     "start": "next start",
     "lint": "eslint --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
@@ -45,6 +46,6 @@
     "vitest": "5.1.2"
   },
   "engines": {
-    "node": ">=22"
+    "node": "^22.18.0 || >=23.6.0"
   }
 }

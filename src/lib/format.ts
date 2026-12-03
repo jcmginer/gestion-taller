@@ -15,3 +15,12 @@ export function formatEuros(cents: number): string {
   }
   return eurFormatter.format(cents / 100);
 }
+
+/**
+ * Muestra un teléfono español guardado normalizado (9 dígitos) como «612 345 678».
+ * Si no tiene ese formato, se devuelve tal cual.
+ */
+export function formatPhone(phone: string): string {
+  const match = /^(\d{3})(\d{3})(\d{3})$/.exec(phone);
+  return match ? `${match[1]} ${match[2]} ${match[3]}` : phone;
+}

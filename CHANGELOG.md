@@ -20,7 +20,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - La ficha del cliente lista sus vehículos (#3).
 - Lista de vehículos con búsqueda por matrícula, completa o parcial, sin importar mayúsculas, espacios ni guiones. Cada resultado muestra la matrícula, la marca y el modelo y el cliente. En el móvil se ve en tarjetas (#3).
 - Ficha del vehículo con sus datos, su cliente (con enlace y teléfono) y un apartado de historial de órdenes (#3).
+- Órdenes de reparación: se abren desde la ficha del vehículo («Nueva orden») o desde «Órdenes», buscando el vehículo por su matrícula completa o parcial. Cada orden lleva la avería y los kilómetros, nace «presupuestada» y recibe un número correlativo por taller y año (`OR-2026-0001`) que no se reutiliza nunca (#4).
+- Aviso de kilómetros: si son menos que los últimos registrados del vehículo, hay que confirmarlo con una casilla (cambio de cuadro, error de lectura). Al abrir la orden, el vehículo queda con esos kilómetros (#4).
+- Líneas de la orden: mano de obra (horas × precio por hora) o recambio (cantidad × precio por unidad, con referencia opcional). Horas y cantidades admiten hasta 2 decimales, con coma o con punto (0,5 h, 4,5 L). Se pueden añadir, editar y borrar (#4).
+- Totales de la orden con el IVA desglosado: base imponible, IVA (21 %) y total. Cada línea se redondea al céntimo y el IVA se calcula una sola vez sobre la base (#4).
+- Lista de órdenes con número, matrícula, cliente, estado y total (en el móvil, en tarjetas), ficha de la orden y historial de órdenes en la ficha del vehículo (#4).
+- Ajustes del taller: precio por hora (opcional), que se propone al añadir mano de obra y se puede cambiar en cada línea. Se llega desde el panel (#4).
 
 ### Cambiado
 
+- El precio por hora del taller pasa a ser opcional: los talleres nuevos empiezan sin precio por hora hasta que lo fijan en «Ajustes del taller» (antes se ponían 45 € por defecto) (#4).
 - La búsqueda de clientes por nombre ya no distingue tildes (agudas y graves) ni diéresis: «garcia» encuentra «García», «GARCÍA» encuentra «Garcia» y «pamies» encuentra «Pàmies». La ñ sigue contando como letra propia: «pena» no encuentra «Peña» (#13).

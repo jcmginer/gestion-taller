@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatEuros, formatKilometres, formatPhone } from "./format";
+import { formatDate, formatEuros, formatHundredths, formatKilometres, formatPhone } from "./format";
 
 // Intl usa espacio duro (U+00A0) entre importe y símbolo.
 const normalize = (s: string) => s.replace(/ /g, " ");
@@ -46,5 +46,36 @@ describe("formatKilometres", () => {
   it("rechaza kilometrajes que no son enteros", () => {
     expect(() => formatKilometres(10.5)).toThrow(TypeError);
     expect(() => formatKilometres(Number.NaN)).toThrow(TypeError);
+  });
+});
+
+describe("formatHundredths", () => {
+  it("muestra horas y cantidades con los decimales necesarios", () => {
+    expect(formatHundredths(50)).toBe("0,5");
+    expect(formatHundredths(125)).toBe("1,25");
+    expect(formatHundredths(400)).toBe("4");
+    expect(formatHundredths(1)).toBe("0,01");
+  });
+
+  it("formatea cero y agrupa los miles", () => {
+    expect(formatHundredths(0)).toBe("0");
+    expect(formatHundredths(123456)).toBe("1.234,56");
+  });
+
+  it("rechaza valores que no son centésimas enteras", () => {
+    expect(() => formatHundredths(1.5)).toThrow(TypeError);
+    expect(() => formatHundredths(Number.NaN)).toThrow(TypeError);
+  });
+});
+
+describe("formatDate", () => {
+  it("muestra la fecha en la hora de España", () => {
+    expect(formatDate("2026-12-03T10:00:00Z")).toBe("3 de diciembre de 2026");
+    // 23:30 UTC del 31 de diciembre ya es 1 de enero en España.
+    expect(formatDate("2026-12-31T23:30:00Z")).toBe("1 de enero de 2027");
+  });
+
+  it("rechaza fechas no válidas", () => {
+    expect(() => formatDate("no es una fecha")).toThrow(RangeError);
   });
 });

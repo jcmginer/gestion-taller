@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ButtonLink } from "@/components/button-link";
 import { EmptyState } from "@/components/empty-state";
 import { SearchForm } from "@/components/search-form";
+import { VehicleCards } from "@/components/vehicle-cards";
 import { listVehicles, type VehicleListItem } from "@/lib/data/vehicles";
 import { readSearchQuery } from "@/lib/search";
 
@@ -91,33 +92,14 @@ async function VehicleList({ query: queryPromise }: { query: Promise<string> }) 
           </Link>
         ) : null}
       </div>
-      <VehicleCards vehicles={vehicles} />
+      {/* En móvil y tableta: tarjetas, sin scroll horizontal. */}
+      <VehicleCards
+        vehicles={vehicles}
+        hrefFor={(vehicle) => `/vehicles/${vehicle.id}`}
+        className="lg:hidden"
+      />
       <VehicleTable vehicles={vehicles} />
     </section>
-  );
-}
-
-/** En móvil y tableta: tarjetas, sin scroll horizontal. */
-function VehicleCards({ vehicles }: { vehicles: VehicleListItem[] }) {
-  return (
-    <ul className="flex flex-col gap-2 lg:hidden">
-      {vehicles.map((vehicle) => (
-        <li key={vehicle.id}>
-          <Link
-            href={`/vehicles/${vehicle.id}`}
-            className="flex min-h-11 flex-col gap-1 rounded-xl border border-slate-200 bg-white p-4 hover:bg-slate-50"
-          >
-            <span className="font-mono text-lg font-semibold break-all">{vehicle.plate}</span>
-            <span className="break-words text-slate-700">
-              {vehicle.make} {vehicle.model}
-            </span>
-            <span className="text-sm break-words text-slate-500">
-              Cliente: {vehicle.customer.name}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }
 

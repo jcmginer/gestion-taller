@@ -1,7 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
+import { readLocalSupabase } from "./e2e/support/local-supabase";
 
-const PORT = Number(process.env.PORT ?? 3000);
+// Puerto propio para no chocar con un `npm run dev` abierto contra producción.
+const PORT = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
+
+// Las pruebas e2e apuntan siempre a Supabase local (decisión 0004).
+const supabase = readLocalSupabase();
+process.env.SUPABASE_URL = supabase.url;
+process.env.SUPABASE_SECRET_KEY = supabase.secretKey;
 
 /**
  * Cada prueba e2e se ejecuta en escritorio y en móvil (Android e iPhone):
@@ -31,7 +38,11 @@ export default defineConfig({
     : {
         command: process.env.CI ? `npm run start -- -p ${PORT}` : `npm run dev -- -p ${PORT}`,
         url: baseURL,
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: false,
         timeout: 120_000,
+        env: {
+          NEXT_PUBLIC_SUPABASE_URL: supabase.url,
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabase.publishableKey,
+        },
       },
 });

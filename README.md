@@ -11,7 +11,7 @@ Aplicación de gestión para talleres mecánicos: clientes, vehículos y órdene
 
 ## Puesta en marcha en local
 
-Requisitos: Node 24 (ver `.nvmrc`).
+Requisitos: Node 24 (ver `.nvmrc`) y Docker (para la base de datos local de pruebas).
 
 ```bash
 npm install
@@ -19,17 +19,23 @@ cp .env.example .env.local   # y rellena los valores de Supabase
 npm run dev
 ```
 
+Para las pruebas e2e, arranca antes Supabase local con `npm run db:start` (ver [0004](docs/decisiones/0004-pruebas-con-supabase-local.md)).
+
 ## Scripts
 
-| Script              | Qué hace                                    |
-| ------------------- | ------------------------------------------- |
-| `npm run dev`       | Servidor de desarrollo                      |
-| `npm run build`     | Build de producción                         |
-| `npm run lint`      | ESLint sin avisos permitidos                |
-| `npm run typecheck` | Comprobación de tipos                       |
-| `npm run format`    | Formatea con Prettier                       |
-| `npm test`          | Pruebas unitarias                           |
-| `npm run test:e2e`  | Pruebas e2e en escritorio, Android e iPhone |
+| Script              | Qué hace                                                |
+| ------------------- | ------------------------------------------------------- |
+| `npm run dev`       | Servidor de desarrollo                                  |
+| `npm run build`     | Build de producción                                     |
+| `npm run lint`      | ESLint sin avisos permitidos                            |
+| `npm run typecheck` | Comprobación de tipos                                   |
+| `npm run format`    | Formatea con Prettier                                   |
+| `npm test`          | Pruebas unitarias                                       |
+| `npm run test:e2e`  | Pruebas e2e en escritorio, Android e iPhone             |
+| `npm run db:start`  | Arranca Supabase local en Docker                        |
+| `npm run db:reset`  | Recrea la base local aplicando las migraciones          |
+| `npm run db:types`  | Genera los tipos de TypeScript desde el esquema         |
+| `npm run db:push`   | Aplica las migraciones a producción (solo desde `main`) |
 
 ## Documentación
 

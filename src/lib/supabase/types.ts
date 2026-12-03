@@ -65,6 +65,61 @@ export type Database = {
           },
         ];
       };
+      vehicles: {
+        Row: {
+          created_at: string;
+          customer_id: string;
+          id: string;
+          last_mileage_km: number | null;
+          make: string;
+          model: string;
+          plate: string;
+          vin: string | null;
+          workshop_id: string;
+          year: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          customer_id: string;
+          id?: string;
+          last_mileage_km?: number | null;
+          make: string;
+          model: string;
+          plate: string;
+          vin?: string | null;
+          workshop_id: string;
+          year?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          customer_id?: string;
+          id?: string;
+          last_mileage_km?: number | null;
+          make?: string;
+          model?: string;
+          plate?: string;
+          vin?: string | null;
+          workshop_id?: string;
+          year?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "vehicles_customer_same_workshop_fkey";
+            columns: ["customer_id", "workshop_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id", "workshop_id"];
+          },
+          {
+            foreignKeyName: "vehicles_workshop_id_fkey";
+            columns: ["workshop_id"];
+            isOneToOne: false;
+            referencedRelation: "workshops";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       workshops: {
         Row: {
           created_at: string;
@@ -115,6 +170,27 @@ export type Database = {
         SetofOptions: {
           from: "*";
           to: "customers";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      search_vehicles: {
+        Args: { plate_term?: string };
+        Returns: {
+          created_at: string;
+          customer_id: string;
+          id: string;
+          last_mileage_km: number | null;
+          make: string;
+          model: string;
+          plate: string;
+          vin: string | null;
+          workshop_id: string;
+          year: number | null;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "vehicles";
           isOneToOne: false;
           isSetofReturn: true;
         };

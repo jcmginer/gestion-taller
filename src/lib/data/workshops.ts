@@ -3,13 +3,14 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requireUser } from "./auth";
-import { PG_FOREIGN_KEY_VIOLATION } from "./postgres-errors";
+import { PG_CHECK_VIOLATION, PG_FOREIGN_KEY_VIOLATION } from "./postgres-errors";
 
 /** Datos del taller que necesita la interfaz. */
 export type Workshop = {
   name: string;
   taxId: string | null;
-  defaultHourlyRateCents: number;
+  /** Precio por hora de la mano de obra, en céntimos y sin IVA; `null` si no se ha fijado. */
+  defaultHourlyRateCents: number | null;
 };
 
 const WORKSHOP_COLUMNS = "id, name, tax_id, default_hourly_rate_cents";
@@ -18,7 +19,7 @@ type WorkshopRow = {
   id: string;
   name: string;
   tax_id: string | null;
-  default_hourly_rate_cents: number;
+  default_hourly_rate_cents: number | null;
 };
 
 /**
@@ -90,4 +91,24 @@ function toWorkshop(row: WorkshopRow): Workshop {
     taxId: row.tax_id,
     defaultHourlyRateCents: row.default_hourly_rate_cents,
   };
+}
+
+export type SaveWorkshopResult = { ok: true } | { ok: false; reason: "invalid" | "failed" };
+
+/** Cambia el precio por hora del taller del usuario (`null` lo deja sin fijar). */
+export async function updateWorkshopHourlyRate(
+  hourlyRateCents: number | null,
+): Promise<SaveWorkshopResult> {
+  const workshopId = await getCurrentWorkshopId();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("workshops")
+    .update({ default_hourly_rate_cents: hourlyRateCents })
+    .eq("id", workshopId)
+    .select("id")
+    .maybeSingle();
+  if (error) {
+    return { ok: false, reason: error.code === PG_CHECK_VIOLATION ? "invalid" : "failed" };
+  }
+  return data ? { ok: true } : { ok: false, reason: "failed" };
 }

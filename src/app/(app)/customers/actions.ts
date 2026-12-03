@@ -12,17 +12,13 @@ import {
   customerSchema,
   readCustomerFormValues,
 } from "@/lib/customers";
-import { type CurrentUser, getSessionUser } from "@/lib/data/auth";
 import { createCustomer, type SaveCustomerResult, updateCustomer } from "@/lib/data/customers";
+import { checkActionSession, INVALID_FORM_MESSAGE } from "../action-session";
 
 /** Si falla, se devuelven los valores escritos para no tener que reescribirlos. */
 export type CustomerFormState =
   (ActionResult<never, CustomerField> & { values?: CustomerFormValues }) | null;
 
-const SESSION_EXPIRED_MESSAGE = "Tu sesión ha caducado. Vuelve a iniciar sesión.";
-const SESSION_CHECK_FAILED_MESSAGE =
-  "No se ha podido comprobar la sesión. Inténtalo de nuevo en unos minutos.";
-const INVALID_MESSAGE = "Revisa los campos marcados.";
 const SAVE_FAILED_MESSAGE = "No se ha podido guardar el cliente. Inténtalo de nuevo.";
 
 /** Da de alta un cliente y lleva a su ficha. */
@@ -53,21 +49,16 @@ async function saveCustomer(
   const values = readCustomerFormValues(formData);
 
   // La sesión se comprueba en el servidor antes de tocar datos: nunca se fía del cliente.
-  let user: CurrentUser | null;
-  try {
-    user = await getSessionUser();
-  } catch {
-    return { ok: false, error: SESSION_CHECK_FAILED_MESSAGE, values };
-  }
-  if (!user) {
-    return { ok: false, error: SESSION_EXPIRED_MESSAGE, values };
+  const sessionError = await checkActionSession();
+  if (sessionError) {
+    return { ok: false, error: sessionError, values };
   }
 
   const parsed = customerSchema.safeParse(values);
   if (!parsed.success) {
     return {
       ok: false,
-      error: INVALID_MESSAGE,
+      error: INVALID_FORM_MESSAGE,
       fieldErrors: z.flattenError(parsed.error).fieldErrors,
       values,
     };

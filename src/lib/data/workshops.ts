@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requireUser } from "./auth";
+import { PG_FOREIGN_KEY_VIOLATION } from "./postgres-errors";
 
 /** Datos del taller que necesita la interfaz. */
 export type Workshop = {
@@ -10,9 +11,6 @@ export type Workshop = {
   taxId: string | null;
   defaultHourlyRateCents: number;
 };
-
-/** Código de Postgres para una clave foránea que no existe. */
-const FOREIGN_KEY_VIOLATION = "23503";
 
 const WORKSHOP_COLUMNS = "id, name, tax_id, default_hourly_rate_cents";
 
@@ -65,7 +63,7 @@ const loadCurrentWorkshop = cache(async (): Promise<WorkshopRow> => {
     .maybeSingle();
   // El usuario ya no existe (lo ha borrado el administrador) aunque su token siga vigente.
   // Vuelve a /login: allí proxy.ts confirma con Auth que la sesión no vale y borra sus cookies.
-  if (created.error?.code === FOREIGN_KEY_VIOLATION) {
+  if (created.error?.code === PG_FOREIGN_KEY_VIOLATION) {
     redirect("/login");
   }
   if (created.error) {

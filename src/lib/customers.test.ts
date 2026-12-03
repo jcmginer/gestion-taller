@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { SEARCH_QUERY_MAX_LENGTH } from "./search";
 import {
-  CUSTOMER_SEARCH_MAX_LENGTH,
   customerIdSchema,
   customerSchema,
   isValidSpanishTaxId,
@@ -9,8 +9,6 @@ import {
   normalizeTaxId,
   parseCustomerSearch,
   readCustomerFormValues,
-  readSearchQuery,
-  searchQuerySchema,
 } from "./customers";
 
 const VALID_INPUT = {
@@ -265,43 +263,6 @@ describe("readCustomerFormValues", () => {
   });
 });
 
-describe("readSearchQuery", () => {
-  it("devuelve el texto recortado", () => {
-    expect(readSearchQuery("  ana ")).toBe("ana");
-  });
-
-  it("usa el primer valor si el parámetro se repite", () => {
-    expect(readSearchQuery(["ana", "luis"])).toBe("ana");
-  });
-
-  it("devuelve vacío si no hay búsqueda", () => {
-    expect(readSearchQuery(undefined)).toBe("");
-    expect(readSearchQuery([])).toBe("");
-    expect(readSearchQuery("   ")).toBe("");
-    expect(readSearchQuery([""])).toBe("");
-  });
-
-  it("usa el primero aunque sea el único válido o esté vacío", () => {
-    expect(readSearchQuery(["", "ana"])).toBe("");
-    expect(readSearchQuery(["  612 34 ", "x"])).toBe("612 34");
-  });
-
-  it("descarta valores que no son texto", () => {
-    expect(searchQuerySchema.parse(42)).toBe("");
-    expect(searchQuerySchema.parse(null)).toBe("");
-    expect(searchQuerySchema.parse({ q: "ana" })).toBe("");
-    expect(searchQuerySchema.parse([42, "ana"])).toBe("");
-  });
-
-  it("descarta una búsqueda de más de 100 caracteres", () => {
-    const longest = "a".repeat(CUSTOMER_SEARCH_MAX_LENGTH);
-    expect(readSearchQuery(longest)).toBe(longest);
-    expect(readSearchQuery(`  ${longest}  `)).toBe(longest);
-    expect(readSearchQuery(`${longest}a`)).toBe("");
-    expect(readSearchQuery("a".repeat(500))).toBe("");
-  });
-});
-
 describe("parseCustomerSearch", () => {
   it("sin texto no filtra", () => {
     expect(parseCustomerSearch("")).toBeNull();
@@ -332,6 +293,6 @@ describe("parseCustomerSearch", () => {
   });
 
   it("limita la longitud del texto", () => {
-    expect(parseCustomerSearch("a".repeat(500))?.nameTerm).toHaveLength(CUSTOMER_SEARCH_MAX_LENGTH);
+    expect(parseCustomerSearch("a".repeat(500))?.nameTerm).toHaveLength(SEARCH_QUERY_MAX_LENGTH);
   });
 });

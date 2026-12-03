@@ -2,6 +2,7 @@ import "server-only";
 import { type CustomerInput, customerIdSchema, parseCustomerSearch } from "@/lib/customers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requireUser } from "./auth";
+import { PG_CHECK_VIOLATION } from "./postgres-errors";
 import { getCurrentWorkshopId } from "./workshops";
 
 /** Lo que muestra la lista de clientes. */
@@ -20,9 +21,6 @@ export type Customer = CustomerListItem & {
 
 export type SaveCustomerResult =
   { ok: true; id: string } | { ok: false; reason: "invalid" | "not_found" | "failed" };
-
-/** Código de Postgres para un `check` que no se cumple. */
-const CHECK_VIOLATION = "23514";
 
 const LIST_COLUMNS = "id, name, phone, email";
 const DETAIL_COLUMNS = "id, name, phone, email, tax_id, notes";
@@ -87,7 +85,7 @@ export async function createCustomer(input: CustomerInput): Promise<SaveCustomer
     .select("id")
     .single();
   if (error) {
-    return { ok: false, reason: error.code === CHECK_VIOLATION ? "invalid" : "failed" };
+    return { ok: false, reason: error.code === PG_CHECK_VIOLATION ? "invalid" : "failed" };
   }
   return { ok: true, id: data.id };
 }
@@ -106,7 +104,7 @@ export async function updateCustomer(
     .select("id")
     .maybeSingle();
   if (error) {
-    return { ok: false, reason: error.code === CHECK_VIOLATION ? "invalid" : "failed" };
+    return { ok: false, reason: error.code === PG_CHECK_VIOLATION ? "invalid" : "failed" };
   }
   if (!data) {
     return { ok: false, reason: "not_found" };

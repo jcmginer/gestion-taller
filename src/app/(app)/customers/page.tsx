@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ButtonLink, buttonClasses } from "@/components/button-link";
+import { ButtonLink } from "@/components/button-link";
 import { EmptyState } from "@/components/empty-state";
-import { readSearchQuery } from "@/lib/customers";
+import { SearchForm } from "@/components/search-form";
 import { type CustomerListItem, listCustomers } from "@/lib/data/customers";
 import { formatPhone } from "@/lib/format";
+import { readSearchQuery } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Clientes" };
 
@@ -44,27 +44,12 @@ async function CustomerSearch({ query }: { query: Promise<string> }) {
 
 function CustomerSearchForm({ query }: { query: string }) {
   return (
-    <Form action="/customers" role="search" className="flex flex-col gap-1">
-      <label htmlFor="customer-search" className="text-sm font-medium">
-        Buscar por nombre o teléfono
-      </label>
-      <div className="flex gap-2">
-        <input
-          // Se vuelve a montar al cambiar la búsqueda para que el cuadro muestre la de la URL.
-          key={query}
-          id="customer-search"
-          name="q"
-          type="search"
-          defaultValue={query}
-          maxLength={100}
-          autoComplete="off"
-          className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base"
-        />
-        <button type="submit" className={`${buttonClasses()} shrink-0`}>
-          Buscar
-        </button>
-      </div>
-    </Form>
+    <SearchForm
+      action="/customers"
+      id="customer-search"
+      label="Buscar por nombre o teléfono"
+      query={query}
+    />
   );
 }
 

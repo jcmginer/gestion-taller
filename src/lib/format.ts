@@ -24,3 +24,16 @@ export function formatPhone(phone: string): string {
   const match = /^(\d{3})(\d{3})(\d{3})$/.exec(phone);
   return match ? `${match[1]} ${match[2]} ${match[3]}` : phone;
 }
+
+const kilometresFormatter = new Intl.NumberFormat("es-ES", {
+  maximumFractionDigits: 0,
+  useGrouping: "always",
+});
+
+/** Muestra un kilometraje entero con separador de miles: «123.456 km». */
+export function formatKilometres(km: number): string {
+  if (!Number.isInteger(km)) {
+    throw new TypeError(`El kilometraje debe ser un número entero: ${km}`);
+  }
+  return `${kilometresFormatter.format(km)} km`;
+}

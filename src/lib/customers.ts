@@ -1,21 +1,18 @@
 import { z } from "zod";
+import { optionalText, readFormText, stripSeparators } from "./forms";
+import { SEARCH_QUERY_MAX_LENGTH } from "./search";
 
 /** Longitudes máximas: las mismas que imponen los `check` de la tabla `customers`. */
 export const CUSTOMER_NAME_MAX_LENGTH = 120;
 export const CUSTOMER_EMAIL_MAX_LENGTH = 254;
 export const CUSTOMER_NOTES_MAX_LENGTH = 2000;
-/** Longitud máxima del texto de búsqueda que se tiene en cuenta. */
-export const CUSTOMER_SEARCH_MAX_LENGTH = 100;
-
-/** Separadores que se toleran al escribir un teléfono o un NIF. */
-const SEPARATORS = /[\s.-]/g;
 
 /**
  * Normaliza un teléfono español: quita espacios, guiones y puntos y el prefijo +34.
  * Devuelve los 9 dígitos (empezando por 6, 7, 8 o 9) o `null` si no es válido.
  */
 export function normalizeSpanishPhone(raw: string): string | null {
-  const compact = raw.replace(SEPARATORS, "");
+  const compact = stripSeparators(raw);
   const match = /^(?:\+34)?([6-9]\d{8})$/.exec(compact);
   return match ? match[1] : null;
 }
@@ -25,7 +22,7 @@ const CIF_CONTROL_LETTERS = "JABCDEFGHI";
 
 /** Pone un NIF/NIE/CIF en mayúsculas y sin espacios, guiones ni puntos. */
 export function normalizeTaxId(raw: string): string {
-  return raw.replace(SEPARATORS, "").toUpperCase();
+  return stripSeparators(raw).toUpperCase();
 }
 
 /**
@@ -80,14 +77,6 @@ function isValidCifControl(value: string): boolean {
 
 /** Identificador de un cliente (llega en la URL o en la acción de edición). */
 export const customerIdSchema = z.uuid("El cliente no es válido.");
-
-/** Texto opcional: recorta espacios y lo deja en `null` si queda vacío. */
-function optionalText() {
-  return z
-    .string({ error: "El valor no es válido." })
-    .trim()
-    .transform((value) => (value === "" ? null : value));
-}
 
 export const customerSchema = z.object({
   name: z
@@ -147,10 +136,8 @@ export type CustomerFormValues = Record<CustomerField, string>;
  * razonable: solo sirve para repintar el formulario, nunca se guarda sin validar.
  */
 export function readCustomerFormValues(formData: FormData): CustomerFormValues {
-  const read = (field: CustomerField): string => {
-    const value = formData.get(field);
-    return typeof value === "string" ? value.slice(0, CUSTOMER_NOTES_MAX_LENGTH + 1) : "";
-  };
+  const read = (field: CustomerField): string =>
+    readFormText(formData, field, CUSTOMER_NOTES_MAX_LENGTH + 1);
   // Objeto literal con el tipo `CustomerFormValues`: si se añade un campo al esquema
   // y no se lee aquí, TypeScript da error.
   return {
@@ -170,33 +157,16 @@ export type CustomerSearch = {
 };
 
 /**
- * Parámetro `?q=` de la lista de clientes. Si llega repetido se usa el primero.
- * Se recortan los espacios de los extremos; si falta, no es texto o es demasiado largo,
- * se toma como "" (sin búsqueda: se listan todos).
- */
-export const searchQuerySchema = z
-  .preprocess(
-    (value) => (Array.isArray(value) ? value[0] : value),
-    z.string().trim().max(CUSTOMER_SEARCH_MAX_LENGTH),
-  )
-  .catch("");
-
-/** Lee y valida el parámetro `?q=` de la lista de clientes. */
-export function readSearchQuery(value: string | string[] | undefined): string {
-  return searchQuerySchema.parse(value);
-}
-
-/**
  * Prepara la búsqueda de clientes a partir de lo que escribe el usuario.
  * Para el teléfono se ignoran espacios, guiones y puntos y el prefijo +34.
  * Devuelve `null` si no hay nada que buscar (se listan todos).
  */
 export function parseCustomerSearch(query: string): CustomerSearch | null {
-  const nameTerm = query.trim().slice(0, CUSTOMER_SEARCH_MAX_LENGTH);
+  const nameTerm = query.trim().slice(0, SEARCH_QUERY_MAX_LENGTH);
   if (nameTerm === "") {
     return null;
   }
-  const compact = nameTerm.replace(SEPARATORS, "");
+  const compact = stripSeparators(nameTerm);
   const phoneMatch = /^(?:\+34)?(\d+)$/.exec(compact);
   return { nameTerm, phoneDigits: phoneMatch ? phoneMatch[1] : null };
 }

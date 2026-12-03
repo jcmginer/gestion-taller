@@ -21,6 +21,10 @@ npm run dev
 
 Para las pruebas e2e, arranca antes Supabase local con `npm run db:start` (ver [0004](docs/decisiones/0004-pruebas-con-supabase-local.md)).
 
+## Usuarios
+
+No hay registro público: el administrador da de alta a cada usuario en Supabase (_Authentication › Users › Add user_, con el email ya confirmado). En el proyecto de producción hay que desactivar también _Allow new users to sign up_ (en local lo hace `supabase/config.jsonc`). Al primer acceso se crea el taller del usuario con valores por defecto.
+
 ## Scripts
 
 | Script              | Qué hace                                                |

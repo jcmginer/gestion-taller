@@ -163,7 +163,7 @@ export function readCustomerFormValues(formData: FormData): CustomerFormValues {
 }
 
 export type CustomerSearch = {
-  /** Texto para buscar por nombre (parcial, sin distinguir mayúsculas). */
+  /** Texto para buscar por nombre (parcial, sin distinguir mayúsculas, tildes ni diéresis). */
   nameTerm: string;
   /** Dígitos para buscar por teléfono, o `null` si lo escrito no parece un teléfono. */
   phoneDigits: string | null;

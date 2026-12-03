@@ -139,6 +139,18 @@ test("busca clientes por nombre o por teléfono", async ({ page }) => {
   await expect(list.getByRole("link", { name: /Ana García/ })).toBeVisible();
   await expect(list.getByRole("link", { name: /Luis Pérez/ })).toHaveCount(0);
 
+  // Sin tildes encuentra el nombre con tildes, y al revés.
+  await searchBox.fill("garcia");
+  await page.getByRole("button", { name: "Buscar" }).click();
+  await expect(page).toHaveURL("/customers?q=garcia");
+  await expect(list.getByText("1 cliente para «garcia»")).toBeVisible();
+  await expect(list.getByRole("link", { name: /Ana García/ })).toBeVisible();
+  await searchBox.fill("RUÍZ");
+  await searchBox.press("Enter");
+  await expect(list.getByText("1 cliente para «RUÍZ»")).toBeVisible();
+  await expect(list.getByRole("link", { name: /Marta Ruiz/ })).toBeVisible();
+  await expect(list.getByRole("link", { name: /Ana García/ })).toHaveCount(0);
+
   // Teléfono parcial con espacios.
   await searchBox.fill("000 2");
   await searchBox.press("Enter");

@@ -98,6 +98,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      fold_for_search: { Args: { value: string }; Returns: string };
       is_valid_spanish_tax_id: { Args: { value: string }; Returns: boolean };
       search_customers: {
         Args: { name_term?: string; phone_digits?: string };

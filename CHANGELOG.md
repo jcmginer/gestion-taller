@@ -13,3 +13,6 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Taller del usuario, creado automáticamente en el primer acceso y visible solo para su dueño (#1).
 - Rutas privadas: sin sesión se redirige a `/login` (#1).
 - Navegación en móvil y escritorio: Panel, Clientes, Vehículos y Órdenes (#1).
+- Clientes: alta y edición con nombre, teléfono obligatorio, email, NIF/NIE/CIF y notas. El teléfono se acepta con o sin +34 y con espacios, guiones o puntos; email y NIF se comprueban si se rellenan, y cada error se muestra junto a su campo (#2).
+- Lista de clientes con búsqueda por nombre o teléfono, también parciales. La búsqueda queda en la dirección de la página para compartirla o volver atrás. En el móvil se ve en tarjetas (#2).
+- Ficha del cliente con sus datos, el teléfono listo para llamar, enlace para editar y un apartado de vehículos (#2).

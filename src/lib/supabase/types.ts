@@ -23,6 +23,48 @@ export type Database = {
   };
   public: {
     Tables: {
+      customers: {
+        Row: {
+          created_at: string;
+          email: string | null;
+          id: string;
+          name: string;
+          notes: string | null;
+          phone: string;
+          tax_id: string | null;
+          workshop_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          name: string;
+          notes?: string | null;
+          phone: string;
+          tax_id?: string | null;
+          workshop_id: string;
+        };
+        Update: {
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          name?: string;
+          notes?: string | null;
+          phone?: string;
+          tax_id?: string | null;
+          workshop_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customers_workshop_id_fkey";
+            columns: ["workshop_id"];
+            isOneToOne: false;
+            referencedRelation: "workshops";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       workshops: {
         Row: {
           created_at: string;
@@ -56,7 +98,26 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      is_valid_spanish_tax_id: { Args: { value: string }; Returns: boolean };
+      search_customers: {
+        Args: { name_term?: string; phone_digits?: string };
+        Returns: {
+          created_at: string;
+          email: string | null;
+          id: string;
+          name: string;
+          notes: string | null;
+          phone: string;
+          tax_id: string | null;
+          workshop_id: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "customers";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
     };
     Enums: {
       [_ in never]: never;

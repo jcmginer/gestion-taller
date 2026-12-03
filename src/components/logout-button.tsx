@@ -9,10 +9,7 @@ export function LogoutButton() {
 
   return (
     <form action={formAction} className="flex flex-col items-end gap-1">
-      <SubmitButton
-        pendingLabel="Saliendo…"
-        className="border border-slate-300 bg-white text-sm hover:bg-slate-100"
-      >
+      <SubmitButton pendingLabel="Saliendo…" variant="secondary" className="text-sm">
         Cerrar sesión
       </SubmitButton>
       {state?.ok === false ? (

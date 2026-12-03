@@ -14,14 +14,33 @@ export type Workshop = {
 /** Código de Postgres para una clave foránea que no existe. */
 const FOREIGN_KEY_VIOLATION = "23503";
 
-const WORKSHOP_COLUMNS = "name, tax_id, default_hourly_rate_cents";
+const WORKSHOP_COLUMNS = "id, name, tax_id, default_hourly_rate_cents";
+
+type WorkshopRow = {
+  id: string;
+  name: string;
+  tax_id: string | null;
+  default_hourly_rate_cents: number;
+};
 
 /**
  * Taller del usuario de la sesión. Si aún no tiene, se crea con los valores
  * por defecto (un taller por usuario, garantizado por la base de datos).
  * Sin sesión, redirige a /login.
  */
-export const getCurrentWorkshop = cache(async (): Promise<Workshop> => {
+export async function getCurrentWorkshop(): Promise<Workshop> {
+  return toWorkshop(await loadCurrentWorkshop());
+}
+
+/**
+ * Identificador del taller del usuario de la sesión, para asociarle datos nuevos.
+ * Solo se usa en el servidor: no se envía al navegador.
+ */
+export async function getCurrentWorkshopId(): Promise<string> {
+  return (await loadCurrentWorkshop()).id;
+}
+
+const loadCurrentWorkshop = cache(async (): Promise<WorkshopRow> => {
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
 
@@ -34,7 +53,7 @@ export const getCurrentWorkshop = cache(async (): Promise<Workshop> => {
     throw new Error("No se ha podido cargar el taller.", { cause: existing.error });
   }
   if (existing.data) {
-    return toWorkshop(existing.data);
+    return existing.data;
   }
 
   // Primer acceso: se crea el taller. Si otra petición lo crea a la vez,
@@ -53,7 +72,7 @@ export const getCurrentWorkshop = cache(async (): Promise<Workshop> => {
     throw new Error("No se ha podido crear el taller.", { cause: created.error });
   }
   if (created.data) {
-    return toWorkshop(created.data);
+    return created.data;
   }
 
   const raced = await supabase
@@ -64,14 +83,10 @@ export const getCurrentWorkshop = cache(async (): Promise<Workshop> => {
   if (raced.error) {
     throw new Error("No se ha podido cargar el taller.", { cause: raced.error });
   }
-  return toWorkshop(raced.data);
+  return raced.data;
 });
 
-function toWorkshop(row: {
-  name: string;
-  tax_id: string | null;
-  default_hourly_rate_cents: number;
-}): Workshop {
+function toWorkshop(row: WorkshopRow): Workshop {
   return {
     name: row.name,
     taxId: row.tax_id,

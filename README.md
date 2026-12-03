@@ -19,7 +19,7 @@ cp .env.example .env.local   # y rellena los valores de Supabase
 npm run dev
 ```
 
-Para las pruebas e2e, arranca antes Supabase local con `npm run db:start` (ver [0004](docs/decisiones/0004-pruebas-con-supabase-local.md)).
+Para las pruebas e2e, arranca antes Supabase local con `npm run db:start`. Las e2e se detienen si la URL de Supabase no es local, y en modo CI (`CI=1 npm run test:e2e`) solo usan un build hecho contra Supabase local (ver [0004](docs/decisiones/0004-pruebas-con-supabase-local.md)).
 
 ## Usuarios
 
@@ -31,6 +31,7 @@ No hay registro público: el administrador da de alta a cada usuario en Supabase
 | ------------------- | ------------------------------------------------------- |
 | `npm run dev`       | Servidor de desarrollo                                  |
 | `npm run build`     | Build de producción                                     |
+| `npm run build:e2e` | Build contra Supabase local para las e2e en modo CI     |
 | `npm run lint`      | ESLint sin avisos permitidos                            |
 | `npm run typecheck` | Comprobación de tipos                                   |
 | `npm run format`    | Formatea con Prettier                                   |

@@ -46,7 +46,29 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      # Navegadores de Playwright en caché. La clave lleva el sistema del runner y la
+      # versión instalada de @playwright/test: al actualizar Playwright cambia la clave
+      # y se descargan los navegadores nuevos.
+      - name: Versión de Playwright
+        id: playwright-version
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+      - name: Caché de los navegadores de Playwright
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright-version.outputs.version }}
+      # Límite propio: una instalación normal tarda menos de 1-2 min (sin caché) o
+      # segundos (con caché). Con 8 min un atasco falla pronto y deja margen al resto
+      # del trabajo (Supabase, build y pruebas) dentro de sus 20 min.
+      - name: Instalar navegadores de Playwright
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 8
+        run: npx playwright install --with-deps chromium webkit
+      - name: Instalar dependencias del sistema de Playwright
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        timeout-minutes: 8
+        run: npx playwright install-deps chromium webkit
       # Base de datos local en Docker: las pruebas nunca tocan producción (decisión 0004).
       - name: Arrancar Supabase local
         run: npx supabase start --exclude studio,imgproxy,vector,logflare,edge-runtime,realtime,storage-api

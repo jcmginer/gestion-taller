@@ -468,7 +468,11 @@
   },
 
   "analytics": {
-    "enabled": true,
+    // Desactivado en local (issue #20): Logflare se quedaba sin memoria en la máquina virtual
+    // de Docker y se reiniciaba cada minuto, y las e2e fallaban por tiempo. Con esto
+    // `supabase start` no arranca ni `analytics` (Logflare) ni `vector`. Solo afecta a los
+    // registros que muestra Studio (Logs); la base de datos y la API funcionan igual.
+    "enabled": false,
     "port": 54327,
     // Configure one of the supported backends: `postgres`, `bigquery`.
     "backend": "postgres",

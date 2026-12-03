@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import { hasE2eBuildFor } from "./e2e/support/e2e-build";
 import { readLocalSupabase } from "./e2e/support/local-supabase";
+import { resolveE2eWorkers } from "./src/lib/e2e-workers.ts";
 
 // Las e2e arrancan siempre su propio servidor de la app: es la única forma de garantizar
 // que la app usa Supabase local. Lanzarlas contra un servidor ya abierto (que podría
@@ -55,9 +56,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // En local, como mucho 4 a la vez: cada prueba crea, autentica y borra usuarios, y
-  // Supabase Auth (bcrypt) se satura con tantos trabajadores como núcleos.
-  workers: process.env.CI ? 1 : 4,
+  // Cada prueba crea, autentica y borra usuarios en Supabase local (Docker). Por defecto,
+  // 1 trabajador en la CI y 2 en local (medido en el issue #20). Se cambia con E2E_WORKERS
+  // o con --workers.
+  workers: resolveE2eWorkers({ value: process.env.E2E_WORKERS, ci: !!process.env.CI }),
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL,

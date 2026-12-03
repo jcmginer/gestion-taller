@@ -16,6 +16,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Clientes: alta y edición con nombre, teléfono obligatorio, email, NIF/NIE/CIF y notas. El teléfono se acepta con o sin +34 y con espacios, guiones o puntos; email y NIF se comprueban si se rellenan, y cada error se muestra junto a su campo (#2).
 - Lista de clientes con búsqueda por nombre o teléfono, también parciales. La búsqueda queda en la dirección de la página para compartirla o volver atrás. En el móvil se ve en tarjetas (#2).
 - Ficha del cliente con sus datos, el teléfono listo para llamar, enlace para editar y un apartado de vehículos (#2).
+- Vehículos: alta desde la ficha del cliente («Añadir vehículo») y edición, con matrícula, marca y modelo obligatorios y año, bastidor (VIN) y último kilometraje opcionales. La matrícula se acepta en minúsculas y con espacios o guiones, se guarda en mayúsculas y sin separadores, admite matrículas antiguas, históricas o extranjeras y no se puede repetir en el mismo taller (#3).
+- La ficha del cliente lista sus vehículos (#3).
+- Lista de vehículos con búsqueda por matrícula, completa o parcial, sin importar mayúsculas, espacios ni guiones. Cada resultado muestra la matrícula, la marca y el modelo y el cliente. En el móvil se ve en tarjetas (#3).
+- Ficha del vehículo con sus datos, su cliente (con enlace y teléfono) y un apartado de historial de órdenes (#3).
 
 ### Cambiado
 

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BackLink } from "@/components/back-link";
 import { ButtonLink } from "@/components/button-link";
 import { EmptyState } from "@/components/empty-state";
 import { getCustomer } from "@/lib/data/customers";
+import { listCustomerVehicles } from "@/lib/data/vehicles";
 import { formatPhone } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Cliente" };
@@ -93,13 +95,53 @@ async function CustomerDetails({ id }: { id: string }) {
       </section>
 
       <section aria-labelledby="customer-vehicles-heading" className="flex flex-col gap-2">
-        <h2 id="customer-vehicles-heading" className="text-lg font-semibold">
-          Vehículos
-        </h2>
-        <EmptyState>
-          <p>Este cliente aún no tiene vehículos.</p>
-        </EmptyState>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="customer-vehicles-heading" className="text-lg font-semibold">
+            Vehículos
+          </h2>
+          <ButtonLink href={`/customers/${customer.id}/vehicles/new`}>Añadir vehículo</ButtonLink>
+        </div>
+        <Suspense
+          fallback={
+            <p role="status" className="text-slate-500">
+              Cargando vehículos…
+            </p>
+          }
+        >
+          <CustomerVehicleList customerId={customer.id} />
+        </Suspense>
       </section>
     </>
+  );
+}
+
+async function CustomerVehicleList({ customerId }: { customerId: string }) {
+  const vehicles = await listCustomerVehicles(customerId);
+
+  if (vehicles.length === 0) {
+    return (
+      <EmptyState>
+        <p>Este cliente aún no tiene vehículos.</p>
+      </EmptyState>
+    );
+  }
+
+  return (
+    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {vehicles.map((vehicle) => (
+        <li key={vehicle.id}>
+          <Link
+            href={`/vehicles/${vehicle.id}`}
+            className="flex min-h-11 flex-col gap-1 rounded-xl border border-slate-200 bg-white p-4 hover:bg-slate-50"
+          >
+            <span className="font-mono text-lg font-semibold break-all">{vehicle.plate}</span>
+            <span className="break-words text-slate-700">
+              {vehicle.make} {vehicle.model}
+              {vehicle.year ? ` · ${vehicle.year}` : null}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

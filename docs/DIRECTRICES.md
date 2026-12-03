@@ -25,7 +25,7 @@ Lo que **Develop tiene que cumplir** y **Testing comprueba** en cada revisión. 
 
 ## Datos
 
-- **D-13** · Los cambios de esquema son migraciones nuevas en `supabase/migrations/`. No se edita una migración existente.
+- **D-13** · Los cambios de esquema son migraciones nuevas en `supabase/migrations/`. No se edita una migración existente. Las pruebas se ejecutan solo contra Supabase local; nada toca producción.
 - **D-14** · Los importes se guardan y calculan en céntimos enteros. Nada de `float` para dinero.
 - **D-15** · Las reglas importantes también se imponen en la base de datos (`not null`, `check`, claves únicas), no solo en el formulario.
 

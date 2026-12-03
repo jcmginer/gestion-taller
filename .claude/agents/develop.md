@@ -33,7 +33,9 @@ Implementas lo que te encarga el Orquestador. Tu trabajo lo revisará Testing co
 
 ## Base de datos (Supabase)
 
-- Cada cambio es una migración nueva: `supabase/migrations/<AAAAMMDDHHMMSS>_<descripcion>.sql`.
+- Cada cambio es una migración nueva: `npx supabase migration new <descripcion>`.
+- Se prueba siempre contra Supabase local (decisión 0004): `npm run db:start` y, tras cada migración, `npm run db:reset` y `npm run db:types`.
+- **Nunca** ejecutes `npm run db:push` ni nada contra el proyecto de producción: eso lo hace el responsable humano al publicar.
 - Toda tabla de negocio lleva `workshop_id`, RLS activado y políticas para `select`, `insert`, `update` y `delete` limitadas al taller del usuario.
 - Restricciones en la base de datos, no solo en el formulario: `not null`, `check` e índices únicos donde toque (p. ej. matrícula única por taller).
 

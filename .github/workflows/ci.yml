@@ -47,7 +47,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
-      - run: npm run build
+      # Base de datos local en Docker: las pruebas nunca tocan producción (decisión 0004).
+      - name: Arrancar Supabase local
+        run: npx supabase start --exclude studio,imgproxy,vector,logflare,edge-runtime,realtime,storage-api
+      - name: Compilar contra Supabase local
+        run: |
+          export NEXT_PUBLIC_SUPABASE_URL=$(npx supabase status -o json | jq -r .API_URL)
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(npx supabase status -o json | jq -r .PUBLISHABLE_KEY)
+          npm run build
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()

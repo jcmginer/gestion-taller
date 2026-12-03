@@ -4,13 +4,13 @@
 
 ## Pruebas automáticas
 
-| Comprobación | Resultado                                                                        |
-| ------------ | -------------------------------------------------------------------------------- |
-| format:check | ✅                                                                               |
-| lint         | ✅ (sin errores ni avisos)                                                       |
-| typecheck    | ✅                                                                               |
-| test         | ✅ (30 pruebas, 4 ficheros)                                                      |
-| build        | ✅                                                                               |
+| Comprobación | Resultado                                                                            |
+| ------------ | ------------------------------------------------------------------------------------ |
+| format:check | ✅                                                                                   |
+| lint         | ✅ (sin errores ni avisos)                                                           |
+| typecheck    | ✅                                                                                   |
+| test         | ✅ (30 pruebas, 4 ficheros)                                                          |
+| build        | ✅                                                                                   |
 | test:e2e     | ✅ (8 pruebas × 3 dispositivos + 9 de BD = 33), 3 de 3 ejecuciones limpias, código 0 |
 
 Estabilidad comprobada por mí:

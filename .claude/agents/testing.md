@@ -60,6 +60,13 @@ Escribe `docs/revisiones/NNN-<rama>.md` (NNN = siguiente número libre, una rond
 - ...
 ```
 
+Antes de entregar el informe, formatéalo y comprueba que queda limpio (la CI ejecuta `format:check` sobre todo el repositorio, también `docs/revisiones/`):
+
+```bash
+npx prettier --write docs/revisiones/NNN-<rama>.md
+npx prettier --check docs/revisiones/NNN-<rama>.md
+```
+
 ## Criterio
 
 - **Concreto:** cada fallo con directriz, fichero y línea, y qué se espera. Nada de "mejorar el código".

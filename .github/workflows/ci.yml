@@ -72,11 +72,10 @@ jobs:
       # Base de datos local en Docker: las pruebas nunca tocan producción (decisión 0004).
       - name: Arrancar Supabase local
         run: npx supabase start --exclude studio,imgproxy,vector,logflare,edge-runtime,realtime,storage-api
+      # Compila con la URL y la clave de Supabase local (se detiene si la URL no es local)
+      # y deja un testigo para que `npm run test:e2e` reutilice este build y no otro.
       - name: Compilar contra Supabase local
-        run: |
-          export NEXT_PUBLIC_SUPABASE_URL=$(npx supabase status -o json | jq -r .API_URL)
-          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(npx supabase status -o json | jq -r .PUBLISHABLE_KEY)
-          npm run build
+        run: npm run build:e2e
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()

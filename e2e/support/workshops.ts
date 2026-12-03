@@ -62,3 +62,70 @@ export async function seedVehicles(user: TestUser, vehicles: SeedVehicle[]): Pro
   }
   return data.map((row) => row.id);
 }
+
+/** Cambia el precio por hora del taller del usuario (ya creado), con su sesión. */
+export async function setHourlyRate(user: TestUser, cents: number | null): Promise<void> {
+  const client = await signedInClient(user);
+  const { error } = await client
+    .from("workshops")
+    .update({ default_hourly_rate_cents: cents })
+    .eq("owner_id", user.id);
+  if (error) {
+    throw new Error(`No se ha podido fijar el precio por hora de prueba: ${error.message}`);
+  }
+}
+
+export type SeedWorkOrderLine = Omit<
+  TablesInsert<"work_order_lines">,
+  "workshop_id" | "work_order_id"
+>;
+
+export type SeedWorkOrder = {
+  vehicleId: string;
+  description?: string;
+  mileageKm: number;
+  confirmLowerMileage?: boolean;
+  lines?: SeedWorkOrderLine[];
+};
+
+/**
+ * Abre órdenes (una tras otra, para que su número siga el orden de la lista) con sus líneas
+ * en el taller del usuario, usando su sesión (RLS incluido). Devuelve los identificadores.
+ */
+export async function seedWorkOrders(user: TestUser, orders: SeedWorkOrder[]): Promise<string[]> {
+  const client = await signedInClient(user);
+  const ids: string[] = [];
+  for (const order of orders) {
+    const { data: orderId, error } = await client.rpc("create_work_order", {
+      target_vehicle_id: order.vehicleId,
+      order_description: order.description ?? "Revisión general",
+      order_mileage_km: order.mileageKm,
+      confirm_lower_mileage: order.confirmLowerMileage ?? false,
+    });
+    if (error || !orderId) {
+      throw new Error(`No se ha podido crear la orden de prueba: ${error?.message}`);
+    }
+    if (order.lines && order.lines.length > 0) {
+      const workshop = await client
+        .from("work_orders")
+        .select("workshop_id")
+        .eq("id", orderId)
+        .single();
+      if (workshop.error) {
+        throw new Error(`No se ha encontrado la orden de prueba: ${workshop.error.message}`);
+      }
+      const lines = await client.from("work_order_lines").insert(
+        order.lines.map((line) => ({
+          ...line,
+          workshop_id: workshop.data.workshop_id,
+          work_order_id: orderId,
+        })),
+      );
+      if (lines.error) {
+        throw new Error(`No se han podido crear las líneas de prueba: ${lines.error.message}`);
+      }
+    }
+    ids.push(orderId);
+  }
+  return ids;
+}

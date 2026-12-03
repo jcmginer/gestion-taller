@@ -120,10 +120,144 @@ export type Database = {
           },
         ];
       };
+      work_order_counters: {
+        Row: {
+          last_number: number;
+          workshop_id: string;
+          year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          last_number: number;
+          workshop_id: string;
+          year: number;
+        };
+        Update: {
+          last_number?: number;
+          workshop_id?: string;
+          year?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "work_order_counters_workshop_id_fkey";
+            columns: ["workshop_id"];
+            isOneToOne: false;
+            referencedRelation: "workshops";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      work_order_lines: {
+        Row: {
+          created_at: string;
+          description: string;
+          id: string;
+          kind: Database["public"]["Enums"]["work_order_line_kind"];
+          quantity_hundredths: number;
+          reference: string | null;
+          unit_price_cents: number;
+          work_order_id: string;
+          workshop_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description: string;
+          id?: string;
+          kind: Database["public"]["Enums"]["work_order_line_kind"];
+          quantity_hundredths: number;
+          reference?: string | null;
+          unit_price_cents: number;
+          work_order_id: string;
+          workshop_id: string;
+        };
+        Update: {
+          created_at?: string;
+          description?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["work_order_line_kind"];
+          quantity_hundredths?: number;
+          reference?: string | null;
+          unit_price_cents?: number;
+          work_order_id?: string;
+          workshop_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "work_order_lines_order_same_workshop_fkey";
+            columns: ["work_order_id", "workshop_id"];
+            isOneToOne: false;
+            referencedRelation: "work_orders";
+            referencedColumns: ["id", "workshop_id"];
+          },
+          {
+            foreignKeyName: "work_order_lines_workshop_id_fkey";
+            columns: ["workshop_id"];
+            isOneToOne: false;
+            referencedRelation: "workshops";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      work_orders: {
+        Row: {
+          created_at: string;
+          description: string;
+          id: string;
+          lower_mileage_confirmed: boolean;
+          mileage_km: number;
+          number: number;
+          status: Database["public"]["Enums"]["work_order_status"];
+          vehicle_id: string;
+          workshop_id: string;
+          year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description: string;
+          id?: string;
+          lower_mileage_confirmed?: boolean;
+          mileage_km: number;
+          number: number;
+          status?: Database["public"]["Enums"]["work_order_status"];
+          vehicle_id: string;
+          workshop_id: string;
+          year: number;
+        };
+        Update: {
+          created_at?: string;
+          description?: string;
+          id?: string;
+          lower_mileage_confirmed?: boolean;
+          mileage_km?: number;
+          number?: number;
+          status?: Database["public"]["Enums"]["work_order_status"];
+          vehicle_id?: string;
+          workshop_id?: string;
+          year?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "work_orders_vehicle_same_workshop_fkey";
+            columns: ["vehicle_id", "workshop_id"];
+            isOneToOne: false;
+            referencedRelation: "vehicles";
+            referencedColumns: ["id", "workshop_id"];
+          },
+          {
+            foreignKeyName: "work_orders_workshop_id_fkey";
+            columns: ["workshop_id"];
+            isOneToOne: false;
+            referencedRelation: "workshops";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       workshops: {
         Row: {
           created_at: string;
-          default_hourly_rate_cents: number;
+          default_hourly_rate_cents: number | null;
           id: string;
           name: string;
           owner_id: string;
@@ -132,7 +266,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
-          default_hourly_rate_cents?: number;
+          default_hourly_rate_cents?: number | null;
           id?: string;
           name?: string;
           owner_id: string;
@@ -140,7 +274,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
-          default_hourly_rate_cents?: number;
+          default_hourly_rate_cents?: number | null;
           id?: string;
           name?: string;
           owner_id?: string;
@@ -153,6 +287,15 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      create_work_order: {
+        Args: {
+          confirm_lower_mileage?: boolean;
+          order_description: string;
+          order_mileage_km: number;
+          target_vehicle_id: string;
+        };
+        Returns: string;
+      };
       fold_for_search: { Args: { value: string }; Returns: string };
       is_valid_spanish_tax_id: { Args: { value: string }; Returns: boolean };
       search_customers: {
@@ -197,7 +340,8 @@ export type Database = {
       };
     };
     Enums: {
-      [_ in never]: never;
+      work_order_line_kind: "labour" | "part";
+      work_order_status: "quoted" | "approved" | "rejected" | "in_progress" | "ready" | "delivered";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -311,6 +455,9 @@ export const Constants = {
     Enums: {},
   },
   public: {
-    Enums: {},
+    Enums: {
+      work_order_line_kind: ["labour", "part"],
+      work_order_status: ["quoted", "approved", "rejected", "in_progress", "ready", "delivered"],
+    },
   },
 } as const;

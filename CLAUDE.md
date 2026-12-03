@@ -24,6 +24,7 @@ Contexto del producto: `README.md` y `docs/ARQUITECTURA.md`. Decisiones tomadas:
    - Si devuelve `APROBADO`, sigue al paso 6.
    - Si tras **4 rondas** sigue rechazado, para y explica al responsable humano qué bloquea, con el último informe.
 6. **Cerrar.** Commits con Conventional Commits en español (`feat: alta de vehículos`), entrada en `CHANGELOG.md`, push y PR a `develop` con la plantilla (`Closes #<n>`, enlace al informe de revisión).
+7. **Esperar a la CI.** El PR no está terminado hasta que la CI esté en verde: `gh pr checks <n> --watch`. Si falla, corrige en la misma rama (lo que sea código de la aplicación, a través de Develop), haz push y vuelve a comprobar. Solo entonces se da la tarea por terminada.
 
 ## Reglas
 

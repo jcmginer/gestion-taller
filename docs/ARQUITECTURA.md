@@ -19,15 +19,18 @@ Supabase
 
 ## Modelo de datos
 
-| Tabla              | Qué guarda                                        | Relación                  |
-| ------------------ | ------------------------------------------------- | ------------------------- |
-| `workshops`        | El taller (uno por usuario)                       | `owner_id` → `auth.users` |
-| `customers`        | Clientes del taller                               | → `workshops`             |
-| `vehicles`         | Vehículos: matrícula, marca, modelo, km           | → `customers`             |
-| `work_orders`      | Órdenes de reparación y su estado                 | → `vehicles`              |
-| `work_order_lines` | Líneas: mano de obra o recambio, cantidad, precio | → `work_orders`           |
+| Tabla                       | Qué guarda                                                    | Relación                  |
+| --------------------------- | ------------------------------------------------------------- | ------------------------- |
+| `workshops`                 | El taller (uno por usuario)                                   | `owner_id` → `auth.users` |
+| `customers`                 | Clientes del taller                                           | → `workshops`             |
+| `vehicles`                  | Vehículos: matrícula, marca, modelo, km                       | → `customers`             |
+| `work_orders`               | Órdenes de reparación y su estado                             | → `vehicles`              |
+| `work_order_lines`          | Líneas: mano de obra o recambio, cantidad, precio             | → `work_orders`           |
+| `work_order_status_changes` | Historial de estados: el alta y cada cambio, con fecha y hora | → `work_orders`           |
 
 Estados de una orden: `quoted` (presupuestada) → `approved` (aceptada) → `in_progress` (en taller) → `ready` (lista) → `delivered` (entregada). También `rejected` (rechazada).
+
+Las transiciones (D-28) están en `src/lib/work-order-status.ts` y también las impone la base de datos (triggers de `work_orders`); la prueba `e2e/work-order-status.db.spec.ts` comprueba que las dos coinciden en todos los pares de estados. El estado solo cambia con la función `change_work_order_status`, que registra cada cambio en `work_order_status_changes`. Una orden entregada o rechazada no se puede modificar, ni ella ni sus líneas (D-29): lo impiden también los triggers.
 
 Importes en céntimos enteros (ver [0002](decisiones/0002-importes-en-centimos.md)).
 

@@ -199,6 +199,46 @@ export type Database = {
           },
         ];
       };
+      work_order_status_changes: {
+        Row: {
+          changed_at: string;
+          id: number;
+          status: Database["public"]["Enums"]["work_order_status"];
+          work_order_id: string;
+          workshop_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          changed_at?: string;
+          id?: never;
+          status: Database["public"]["Enums"]["work_order_status"];
+          work_order_id: string;
+          workshop_id: string;
+        };
+        Update: {
+          changed_at?: string;
+          id?: never;
+          status?: Database["public"]["Enums"]["work_order_status"];
+          work_order_id?: string;
+          workshop_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "work_order_status_changes_order_same_workshop_fkey";
+            columns: ["work_order_id", "workshop_id"];
+            isOneToOne: false;
+            referencedRelation: "work_orders";
+            referencedColumns: ["id", "workshop_id"];
+          },
+          {
+            foreignKeyName: "work_order_status_changes_workshop_id_fkey";
+            columns: ["workshop_id"];
+            isOneToOne: false;
+            referencedRelation: "workshops";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       work_orders: {
         Row: {
           created_at: string;
@@ -287,6 +327,14 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      change_work_order_status: {
+        Args: {
+          from_status: Database["public"]["Enums"]["work_order_status"];
+          target_order_id: string;
+          to_status: Database["public"]["Enums"]["work_order_status"];
+        };
+        Returns: undefined;
+      };
       create_work_order: {
         Args: {
           confirm_lower_mileage?: boolean;
@@ -337,6 +385,17 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      work_order_status_locked: {
+        Args: { status: Database["public"]["Enums"]["work_order_status"] };
+        Returns: boolean;
+      };
+      work_order_status_transition_allowed: {
+        Args: {
+          from_status: Database["public"]["Enums"]["work_order_status"];
+          to_status: Database["public"]["Enums"]["work_order_status"];
+        };
+        Returns: boolean;
       };
     };
     Enums: {

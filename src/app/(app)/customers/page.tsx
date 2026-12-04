@@ -21,9 +21,7 @@ export default function CustomersPage({ searchParams }: PageProps<"/customers">)
         <ButtonLink href="/customers/new">Nuevo cliente</ButtonLink>
       </div>
 
-      <Suspense fallback={<CustomerSearchForm query="" />}>
-        <CustomerSearch query={query} />
-      </Suspense>
+      <CustomerSearchForm />
 
       <Suspense
         fallback={
@@ -38,18 +36,9 @@ export default function CustomersPage({ searchParams }: PageProps<"/customers">)
   );
 }
 
-async function CustomerSearch({ query }: { query: Promise<string> }) {
-  return <CustomerSearchForm query={await query} />;
-}
-
-function CustomerSearchForm({ query }: { query: string }) {
+function CustomerSearchForm() {
   return (
-    <SearchForm
-      action="/customers"
-      id="customer-search"
-      label="Buscar por nombre o teléfono"
-      query={query}
-    />
+    <SearchForm action="/customers" id="customer-search" label="Buscar por nombre o teléfono" />
   );
 }
 

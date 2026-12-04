@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ButtonLink } from "@/components/button-link";
 import { getCurrentWorkshop } from "@/lib/data/workshops";
 import { formatEuros } from "@/lib/format";
 
@@ -32,10 +33,17 @@ async function WorkshopSummary() {
           <dd>{workshop.taxId ?? "Sin indicar"}</dd>
         </div>
         <div>
-          <dt className="text-slate-500">Precio/hora por defecto (sin IVA)</dt>
-          <dd>{formatEuros(workshop.defaultHourlyRateCents)}</dd>
+          <dt className="text-slate-500">Precio por hora (sin IVA)</dt>
+          <dd>
+            {workshop.defaultHourlyRateCents === null
+              ? "Sin indicar"
+              : formatEuros(workshop.defaultHourlyRateCents)}
+          </dd>
         </div>
       </dl>
+      <ButtonLink href="/settings" variant="secondary" className="mt-3">
+        Ajustes del taller
+      </ButtonLink>
     </section>
   );
 }

@@ -121,6 +121,7 @@ test("la base de datos valida los datos del taller", async () => {
   for (const values of [
     { name: "   " },
     { default_hourly_rate_cents: -1 },
+    { default_hourly_rate_cents: 100_000_000 },
     { tax_id: "b-1234567" },
   ]) {
     const { error } = await ownerClient.from("workshops").update(values).eq("id", ownerWorkshopId);
@@ -132,4 +133,52 @@ test("la base de datos valida los datos del taller", async () => {
     .update({ default_hourly_rate_cents: 12.5 })
     .eq("id", ownerWorkshopId);
   expect(fractional.error?.code).toBe("22P02");
+});
+
+test("el precio por hora es opcional y solo lo cambia el dueño del taller", async () => {
+  const ownerClient = await signedInClient(owner);
+
+  // Un taller nuevo empieza sin precio por hora.
+  const initial = await ownerClient
+    .from("workshops")
+    .select("default_hourly_rate_cents")
+    .eq("id", ownerWorkshopId);
+  expect(initial.data).toEqual([{ default_hourly_rate_cents: null }]);
+
+  for (const cents of [4550, 0, 99_999_999, null]) {
+    const { data, error } = await ownerClient
+      .from("workshops")
+      .update({ default_hourly_rate_cents: cents })
+      .eq("id", ownerWorkshopId)
+      .select("default_hourly_rate_cents");
+    expect(error).toBeNull();
+    expect(data).toEqual([{ default_hourly_rate_cents: cents }]);
+  }
+
+  const reset = await ownerClient
+    .from("workshops")
+    .update({ default_hourly_rate_cents: 4500 })
+    .eq("id", ownerWorkshopId);
+  expect(reset.error).toBeNull();
+
+  // Otro usuario ni lo ve ni lo cambia.
+  const intruderClient = await signedInClient(intruder);
+  const read = await intruderClient
+    .from("workshops")
+    .select("default_hourly_rate_cents")
+    .eq("id", ownerWorkshopId);
+  expect(read.data).toEqual([]);
+
+  const changed = await intruderClient
+    .from("workshops")
+    .update({ default_hourly_rate_cents: 1 })
+    .eq("id", ownerWorkshopId)
+    .select("id");
+  expect(changed.data).toEqual([]);
+
+  const check = await ownerClient
+    .from("workshops")
+    .select("default_hourly_rate_cents")
+    .eq("id", ownerWorkshopId);
+  expect(check.data).toEqual([{ default_hourly_rate_cents: 4500 }]);
 });

@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { type ReactNode, Suspense } from "react";
+import { Suspense } from "react";
 import { BackLink } from "@/components/back-link";
 import { ButtonLink } from "@/components/button-link";
+import { DataItem } from "@/components/data-item";
 import { EmptyState } from "@/components/empty-state";
+import { WorkOrderCard } from "@/components/work-order-card";
 import { getVehicle } from "@/lib/data/vehicles";
-import { formatKilometres, formatPhone } from "@/lib/format";
+import { listVehicleWorkOrders } from "@/lib/data/work-orders";
+import { formatDate, formatKilometres, formatPhone } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Vehículo" };
 
@@ -94,22 +97,53 @@ async function VehicleDetails({ id }: { id: string }) {
       </section>
 
       <section aria-labelledby="vehicle-orders-heading" className="flex flex-col gap-2">
-        <h2 id="vehicle-orders-heading" className="text-lg font-semibold">
-          Historial de órdenes
-        </h2>
-        <EmptyState>
-          <p>Este vehículo aún no tiene órdenes de reparación.</p>
-        </EmptyState>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="vehicle-orders-heading" className="text-lg font-semibold">
+            Historial de órdenes
+          </h2>
+          <ButtonLink href={`/vehicles/${vehicle.id}/work-orders/new`}>Nueva orden</ButtonLink>
+        </div>
+        <Suspense
+          fallback={
+            <p role="status" className="text-slate-500">
+              Cargando órdenes…
+            </p>
+          }
+        >
+          <VehicleWorkOrderList vehicleId={vehicle.id} />
+        </Suspense>
       </section>
     </>
   );
 }
 
-function DataItem({ label, children }: { label: string; children: ReactNode }) {
+async function VehicleWorkOrderList({ vehicleId }: { vehicleId: string }) {
+  const orders = await listVehicleWorkOrders(vehicleId);
+
+  if (orders.length === 0) {
+    return (
+      <EmptyState>
+        <p>Este vehículo aún no tiene órdenes de reparación.</p>
+      </EmptyState>
+    );
+  }
+
   return (
-    <div className="min-w-0">
-      <dt className="text-sm text-slate-500">{label}</dt>
-      <dd className="break-words">{children}</dd>
-    </div>
+    <ul className="flex flex-col gap-2">
+      {orders.map((order) => (
+        <li key={order.id}>
+          <WorkOrderCard
+            id={order.id}
+            code={order.code}
+            status={order.status}
+            totalCents={order.totalCents}
+          >
+            <span className="text-sm text-slate-600">
+              {formatDate(order.createdAt)} · {formatKilometres(order.mileageKm)}
+            </span>
+          </WorkOrderCard>
+        </li>
+      ))}
+    </ul>
   );
 }

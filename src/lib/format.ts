@@ -37,3 +37,35 @@ export function formatKilometres(km: number): string {
   }
   return `${kilometresFormatter.format(km)} km`;
 }
+
+const hundredthsFormatter = new Intl.NumberFormat("es-ES", {
+  maximumFractionDigits: 2,
+  useGrouping: "always",
+});
+
+/**
+ * Muestra unas horas o una cantidad guardadas en centésimas enteras con los decimales
+ * necesarios: 50 → «0,5», 125 → «1,25», 400 → «4», 123456 → «1.234,56».
+ */
+export function formatHundredths(hundredths: number): string {
+  if (!Number.isInteger(hundredths)) {
+    throw new TypeError(`Se esperaba un número entero de centésimas: ${hundredths}`);
+  }
+  return hundredthsFormatter.format(hundredths / 100);
+}
+
+const dateFormatter = new Intl.DateTimeFormat("es-ES", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Europe/Madrid",
+});
+
+/** Muestra una fecha (ISO) en la hora de España: «3 de diciembre de 2026». */
+export function formatDate(isoDate: string): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) {
+    throw new RangeError(`Fecha no válida: ${isoDate}`);
+  }
+  return dateFormatter.format(date);
+}

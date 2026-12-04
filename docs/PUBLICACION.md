@@ -21,6 +21,8 @@ where tax_id is not null and not public.is_valid_spanish_tax_id(tax_id);
 ```
 
 - **Sin filas:** se puede seguir.
+- **Error `relation "public.workshops" does not exist`:** producción aún no tiene talleres (no se ha aplicado ninguna migración), así que ningún CIF puede incumplir la regla: se puede seguir con `db:push`.
+- **Error `function public.is_valid_spanish_tax_id(text) does not exist`:** hay talleres, pero falta la migración de clientes, que trae esa función. Sigue con `db:push`: aplica antes esa migración y, si algún CIF no tiene el control correcto, se detiene en la del CIF sin aplicarla. En ese caso, repite la consulta de arriba (ya funcionará), corrige o vacía esos CIF y vuelve a lanzar `db:push`.
 - **Con filas:** corrige cada CIF con el valor bueno, o vacíalo si no se conoce, y repite la consulta hasta que no devuelva nada:
 
   ```sql
@@ -89,7 +91,8 @@ Al terminar muestra el resumen («Taller Demo» cargado: 9 clientes, 12 vehícul
 ### 2.4 Repetir o borrar
 
 - **Repetir:** si el usuario de demo ya existe, el script se detiene con un aviso y no duplica nada.
-- **Recrear:** `--recrear` borra ese usuario (solo él: se busca por `DEMO_USER_EMAIL`) y, en cascada, su taller y todos sus datos; después lo vuelve a crear. Útil para refrescar las fechas antes de una evaluación, o si una carga se quedó a medias:
+- **Email de un usuario real:** si `DEMO_USER_EMAIL` es de un usuario que no es el de demo (sin la marca), el script se detiene sin tocarlo, con o sin `--recrear`: ni lo borra ni le carga datos. Usa un email que no sea de nadie.
+- **Recrear:** `--recrear` borra el usuario de demo y, en cascada, su taller y todos sus datos; después lo vuelve a crear. Solo borra al usuario con el email de `DEMO_USER_EMAIL` si lleva la marca de usuario de demo (`app_metadata.demo = true`), que pone el script al crearlo y que solo se puede escribir con la clave secreta. Útil para refrescar las fechas antes de una evaluación, o si una carga se quedó a medias:
 
   ```bash
   npm run demo:seed -- --recrear --confirmar-destino=https://<ref-del-proyecto>.supabase.co

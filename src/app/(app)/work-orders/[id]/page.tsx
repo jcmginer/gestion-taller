@@ -7,15 +7,28 @@ import { ButtonLink } from "@/components/button-link";
 import { DataItem } from "@/components/data-item";
 import { EmptyState } from "@/components/empty-state";
 import { WorkOrderStatusBadge } from "@/components/work-order-status-badge";
-import { getWorkOrder, type WorkOrderLine } from "@/lib/data/work-orders";
+import {
+  getWorkOrder,
+  type WorkOrderLine,
+  type WorkOrderStatusChange,
+} from "@/lib/data/work-orders";
 import {
   formatDate,
+  formatDateTime,
   formatEuros,
   formatHundredths,
   formatKilometres,
   formatPhone,
 } from "@/lib/format";
-import { LINE_KIND_LABELS, VAT_RATE_PERCENT, type WorkOrderTotals } from "@/lib/work-orders";
+import { isWorkOrderLocked, type WorkOrderStatus } from "@/lib/work-order-status";
+import {
+  LINE_KIND_LABELS,
+  VAT_RATE_PERCENT,
+  WORK_ORDER_STATUS_LABELS,
+  type WorkOrderTotals,
+} from "@/lib/work-orders";
+import { changeWorkOrderStatusAction } from "../actions";
+import { WorkOrderStatusActions } from "../work-order-status-actions";
 
 export const metadata: Metadata = { title: "Orden" };
 
@@ -43,13 +56,33 @@ async function WorkOrderDetails({ id }: { id: string }) {
   if (!order) {
     notFound();
   }
+  const locked = isWorkOrderLocked(order.status);
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div
+        className="flex flex-wrap items-center justify-between gap-3"
+        data-testid="work-order-header"
+      >
         <h1 className="font-mono text-2xl font-bold">{order.code}</h1>
         <WorkOrderStatusBadge status={order.status} />
       </div>
+
+      <section
+        aria-labelledby="work-order-status-heading"
+        className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4"
+      >
+        <h2 id="work-order-status-heading" className="text-lg font-semibold">
+          Estado
+        </h2>
+        {/* Se monta también con la orden bloqueada: si el último intento falló porque otra
+            pestaña la entregó o rechazó, el aviso sigue a la vista junto al estado nuevo. */}
+        <WorkOrderStatusActions
+          status={order.status}
+          action={changeWorkOrderStatusAction.bind(null, order.id)}
+          noActions={locked ? <LockedNotice status={order.status} /> : null}
+        />
+      </section>
 
       <section
         aria-labelledby="work-order-data-heading"
@@ -105,34 +138,91 @@ async function WorkOrderDetails({ id }: { id: string }) {
           <h2 id="work-order-lines-heading" className="text-lg font-semibold">
             Líneas
           </h2>
-          <div className="flex flex-wrap gap-2">
-            <ButtonLink href={`/work-orders/${order.id}/lines/new?kind=labour`}>
-              Añadir mano de obra
-            </ButtonLink>
-            <ButtonLink href={`/work-orders/${order.id}/lines/new?kind=part`} variant="secondary">
-              Añadir recambio
-            </ButtonLink>
-          </div>
+          {locked ? null : (
+            <div className="flex flex-wrap gap-2">
+              <ButtonLink href={`/work-orders/${order.id}/lines/new?kind=labour`}>
+                Añadir mano de obra
+              </ButtonLink>
+              <ButtonLink href={`/work-orders/${order.id}/lines/new?kind=part`} variant="secondary">
+                Añadir recambio
+              </ButtonLink>
+            </div>
+          )}
         </div>
         {order.lines.length === 0 ? (
           <EmptyState>
-            <p>Esta orden aún no tiene líneas. Añade la mano de obra y los recambios.</p>
+            <p>
+              {locked
+                ? "Esta orden no tiene líneas."
+                : "Esta orden aún no tiene líneas. Añade la mano de obra y los recambios."}
+            </p>
           </EmptyState>
         ) : (
           <ul className="flex flex-col gap-2">
             {order.lines.map((line) => (
-              <WorkOrderLineItem key={line.id} orderId={order.id} line={line} />
+              <WorkOrderLineItem key={line.id} orderId={order.id} line={line} editable={!locked} />
             ))}
           </ul>
         )}
       </section>
 
       <TotalsSummary totals={order.totals} />
+
+      <StatusHistory changes={order.statusChanges} />
     </>
   );
 }
 
-function WorkOrderLineItem({ orderId, line }: { orderId: string; line: WorkOrderLine }) {
+/** Aviso de orden bloqueada (D-29): entregada o rechazada. */
+function LockedNotice({ status }: { status: WorkOrderStatus }) {
+  return (
+    <p className="text-slate-700">
+      Orden {WORK_ORDER_STATUS_LABELS[status].toLowerCase()}: ya no se pueden cambiar ni la orden ni
+      sus líneas.
+    </p>
+  );
+}
+
+/** Historial de estados con la fecha y la hora (en hora de España) de cada cambio. */
+function StatusHistory({ changes }: { changes: WorkOrderStatusChange[] }) {
+  return (
+    <section
+      aria-labelledby="work-order-history-heading"
+      className="rounded-xl border border-slate-200 bg-white p-4"
+    >
+      <h2 id="work-order-history-heading" className="text-lg font-semibold">
+        Historial de estados
+      </h2>
+      {changes.length === 0 ? (
+        <p className="mt-2 text-slate-600">Aún no hay cambios de estado registrados.</p>
+      ) : (
+        <ol className="mt-2 flex flex-col divide-y divide-slate-100">
+          {changes.map((change) => (
+            <li
+              key={change.id}
+              className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <WorkOrderStatusBadge status={change.status} />
+              <time dateTime={change.changedAt} className="text-slate-700">
+                {formatDateTime(change.changedAt)}
+              </time>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function WorkOrderLineItem({
+  orderId,
+  line,
+  editable,
+}: {
+  orderId: string;
+  line: WorkOrderLine;
+  editable: boolean;
+}) {
   const quantity =
     line.kind === "labour"
       ? `${formatHundredths(line.quantityHundredths)} h`
@@ -153,13 +243,15 @@ function WorkOrderLineItem({ orderId, line }: { orderId: string; line: WorkOrder
         <span className="font-semibold" data-testid="line-amount">
           {formatEuros(line.amountCents)}
         </span>
-        <ButtonLink
-          href={`/work-orders/${orderId}/lines/${line.id}/edit`}
-          variant="secondary"
-          aria-label={`Editar línea: ${line.description}`}
-        >
-          Editar
-        </ButtonLink>
+        {editable ? (
+          <ButtonLink
+            href={`/work-orders/${orderId}/lines/${line.id}/edit`}
+            variant="secondary"
+            aria-label={`Editar línea: ${line.description}`}
+          >
+            Editar
+          </ButtonLink>
+        ) : null}
       </div>
     </li>
   );

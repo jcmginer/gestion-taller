@@ -1,6 +1,7 @@
 import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { vehicleIdSchema } from "@/lib/vehicles";
+import { isWorkOrderStatus } from "@/lib/work-order-status";
 import {
   calculateTotals,
   formatWorkOrderNumber,
@@ -18,7 +19,10 @@ import {
   PG_CHECK_VIOLATION,
   PG_FOREIGN_KEY_VIOLATION,
   PG_NO_DATA_FOUND,
+  WORK_ORDER_INVALID_TRANSITION,
+  WORK_ORDER_LOCKED,
   WORK_ORDER_MILEAGE_BELOW_PREVIOUS,
+  WORK_ORDER_STATUS_CHANGED,
 } from "./postgres-errors";
 import { getCurrentWorkshopId } from "./workshops";
 
@@ -54,6 +58,13 @@ export type WorkOrderLine = {
   amountCents: number;
 };
 
+/** Un registro del historial de estados: el alta («presupuestada») o un cambio de estado. */
+export type WorkOrderStatusChange = {
+  id: number;
+  status: WorkOrderStatus;
+  changedAt: string;
+};
+
 /** Lo que muestra la ficha de la orden. */
 export type WorkOrder = {
   id: string;
@@ -67,7 +78,12 @@ export type WorkOrder = {
   customer: { id: string; name: string; phone: string };
   lines: WorkOrderLine[];
   totals: WorkOrderTotals;
+  /** Historial de estados, del más antiguo al más reciente. */
+  statusChanges: WorkOrderStatusChange[];
 };
+
+/** Línea que se va a editar, con el estado de su orden (para saber si está bloqueada). */
+export type EditableWorkOrderLine = WorkOrderLine & { orderStatus: WorkOrderStatus };
 
 export type CreateWorkOrderResult =
   | { ok: true; id: string }
@@ -75,7 +91,13 @@ export type CreateWorkOrderResult =
   | { ok: false; reason: "vehicle_not_found" | "invalid" | "failed" };
 
 export type SaveWorkOrderLineResult =
-  { ok: true } | { ok: false; reason: "not_found" | "invalid" | "failed" };
+  { ok: true } | { ok: false; reason: "not_found" | "invalid" | "locked" | "failed" };
+
+export type ChangeWorkOrderStatusResult =
+  | { ok: true }
+  /** La orden ya no estaba en el estado esperado; `currentStatus` es el que tiene ahora. */
+  | { ok: false; reason: "status_changed"; currentStatus: WorkOrderStatus | null }
+  | { ok: false; reason: "not_found" | "invalid_transition" | "failed" };
 
 const LINE_COLUMNS =
   "id, kind, description, reference, quantity_hundredths, unit_price_cents, created_at";
@@ -83,7 +105,7 @@ const LIST_COLUMNS =
   "id, year, number, status, vehicle:vehicles(id, plate, customer:customers(id, name)), lines:work_order_lines(quantity_hundredths, unit_price_cents)";
 const VEHICLE_ORDER_COLUMNS =
   "id, year, number, status, created_at, mileage_km, lines:work_order_lines(quantity_hundredths, unit_price_cents)";
-const DETAIL_COLUMNS = `id, year, number, status, description, mileage_km, lower_mileage_confirmed, created_at, vehicle:vehicles(id, plate, make, model, customer:customers(id, name, phone)), lines:work_order_lines(${LINE_COLUMNS})`;
+const DETAIL_COLUMNS = `id, year, number, status, description, mileage_km, lower_mileage_confirmed, created_at, vehicle:vehicles(id, plate, make, model, customer:customers(id, name, phone)), lines:work_order_lines(${LINE_COLUMNS}), status_changes:work_order_status_changes(id, status, changed_at)`;
 
 type LineAmountRow = { quantity_hundredths: number; unit_price_cents: number };
 
@@ -165,6 +187,10 @@ export async function getWorkOrder(id: string): Promise<WorkOrder | null> {
   if (!data) {
     return null;
   }
+  // El historial, del más antiguo al más reciente (el id crece con cada registro).
+  const statusChanges = [...data.status_changes]
+    .sort((a, b) => Date.parse(a.changed_at) - Date.parse(b.changed_at) || a.id - b.id)
+    .map((change) => ({ id: change.id, status: change.status, changedAt: change.changed_at }));
   // Las líneas, en el orden en que se añadieron.
   const lines = [...data.lines].sort(
     (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
@@ -182,14 +208,18 @@ export async function getWorkOrder(id: string): Promise<WorkOrder | null> {
     customer,
     lines: lines.map(toLine),
     totals: totalsOf(lines),
+    statusChanges,
   };
 }
 
-/** Línea de una orden del taller del usuario, o `null` si no existe, es de otra orden o de otro taller. */
+/**
+ * Línea de una orden del taller del usuario, con el estado de su orden, o `null` si no existe,
+ * es de otra orden o de otro taller.
+ */
 export async function getWorkOrderLine(
   workOrderId: string,
   lineId: string,
-): Promise<WorkOrderLine | null> {
+): Promise<EditableWorkOrderLine | null> {
   await requireUser();
   if (
     !workOrderIdSchema.safeParse(workOrderId).success ||
@@ -200,14 +230,14 @@ export async function getWorkOrderLine(
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("work_order_lines")
-    .select(LINE_COLUMNS)
+    .select(`${LINE_COLUMNS}, order:work_orders(status)`)
     .eq("id", lineId)
     .eq("work_order_id", workOrderId)
     .maybeSingle();
   if (error) {
     throw new Error("No se ha podido cargar la línea.", { cause: error });
   }
-  return data ? toLine(data) : null;
+  return data ? { ...toLine(data), orderStatus: data.order.status } : null;
 }
 
 /**
@@ -299,14 +329,54 @@ export async function deleteWorkOrderLine(
     .select("id")
     .maybeSingle();
   if (error) {
-    return { ok: false, reason: "failed" };
+    return { ok: false, reason: error.code === WORK_ORDER_LOCKED ? "locked" : "failed" };
   }
   return data ? { ok: true } : { ok: false, reason: "not_found" };
 }
 
-function saveError(error: { code: string }): "not_found" | "invalid" | "failed" {
+/**
+ * Cambia el estado de una orden del taller del usuario de `from` a `to` (D-28).
+ * La base de datos comprueba que la orden es del taller, que sigue en `from` (si otra pestaña
+ * ya la cambió, devuelve `status_changed`) y que la transición es válida; y registra el cambio
+ * con su fecha y hora en la misma transacción.
+ */
+export async function changeWorkOrderStatus(
+  workOrderId: string,
+  from: WorkOrderStatus,
+  to: WorkOrderStatus,
+): Promise<ChangeWorkOrderStatusResult> {
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("change_work_order_status", {
+    target_order_id: workOrderId,
+    from_status: from,
+    to_status: to,
+  });
+  if (!error) {
+    return { ok: true };
+  }
+  switch (error.code) {
+    case WORK_ORDER_STATUS_CHANGED:
+      return {
+        ok: false,
+        reason: "status_changed",
+        currentStatus: isWorkOrderStatus(error.details) ? error.details : null,
+      };
+    case PG_NO_DATA_FOUND:
+      return { ok: false, reason: "not_found" };
+    case WORK_ORDER_INVALID_TRANSITION:
+      return { ok: false, reason: "invalid_transition" };
+    default:
+      return { ok: false, reason: "failed" };
+  }
+}
+
+function saveError(error: { code: string }): "not_found" | "invalid" | "locked" | "failed" {
   if (error.code === PG_FOREIGN_KEY_VIOLATION) {
     return "not_found";
+  }
+  if (error.code === WORK_ORDER_LOCKED) {
+    return "locked";
   }
   return error.code === PG_CHECK_VIOLATION ? "invalid" : "failed";
 }

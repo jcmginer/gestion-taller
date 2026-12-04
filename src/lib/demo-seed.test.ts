@@ -11,7 +11,10 @@ import {
   DEMO_WORKSHOP,
   DEMO_WORKSHOP_NAME,
   type DemoWorkOrder,
+  decideExistingUser,
+  DEMO_USER_MARK,
   demoMomentToDate,
+  isDemoUser,
   fitDemoTimeline,
   madridWallTime,
   parseClockTime,
@@ -536,5 +539,54 @@ describe("planDemoWorkOrders", () => {
 
   it("con una lista vacía, no planifica nada", () => {
     expect(planDemoWorkOrders(new Date(), [])).toEqual([]);
+  });
+});
+
+describe("isDemoUser", () => {
+  it("solo reconoce la marca de demo con el valor true", () => {
+    expect(isDemoUser(DEMO_USER_MARK)).toBe(true);
+    expect(isDemoUser({ provider: "email", demo: true })).toBe(true);
+    expect(isDemoUser({})).toBe(false);
+    expect(isDemoUser({ demo: "true" })).toBe(false);
+    expect(isDemoUser({ demo: 1 })).toBe(false);
+    expect(isDemoUser({ demo: false })).toBe(false);
+    expect(isDemoUser(null)).toBe(false);
+    expect(isDemoUser(undefined)).toBe(false);
+    expect(isDemoUser("demo")).toBe(false);
+  });
+});
+
+describe("decideExistingUser", () => {
+  const id = randomUUID();
+
+  it("si nadie tiene el email, se crea el usuario de demo (con o sin --recrear)", () => {
+    expect(decideExistingUser(null, false)).toEqual({ action: "create" });
+    expect(decideExistingUser(null, true)).toEqual({ action: "create" });
+  });
+
+  it("un usuario sin la marca de demo no se toca nunca, tampoco con --recrear", () => {
+    for (const appMetadata of [{}, { provider: "email" }, { demo: "true" }, null]) {
+      for (const recreate of [false, true]) {
+        const decision = decideExistingUser({ id, appMetadata }, recreate);
+        expect(decision.action).toBe("stop");
+        expect(decision.action === "stop" && decision.error).toContain(
+          "no es el usuario de demo: no se toca",
+        );
+      }
+    }
+  });
+
+  it("el usuario de demo sin --recrear se deja como está, para no duplicar", () => {
+    const decision = decideExistingUser({ id, appMetadata: DEMO_USER_MARK }, false);
+    expect(decision.action).toBe("stop");
+    expect(decision.action === "stop" && decision.error).toContain("El usuario de demo ya existe");
+    expect(decision.action === "stop" && decision.error).toContain("--recrear");
+  });
+
+  it("el usuario de demo con --recrear se borra y se vuelve a crear", () => {
+    expect(decideExistingUser({ id, appMetadata: DEMO_USER_MARK }, true)).toEqual({
+      action: "recreate",
+      userId: id,
+    });
   });
 });

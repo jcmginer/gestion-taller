@@ -183,6 +183,65 @@ function urlOrigin(value: string): string | null {
   }
 }
 
+// --- Usuario de demo ya existente ------------------------------------------------------------
+
+/**
+ * Marca del usuario de demo en su `app_metadata`. La pone el script al crearlo con la clave
+ * secreta; el propio usuario no puede cambiar su `app_metadata`, así que un usuario normal
+ * nunca la lleva.
+ */
+export const DEMO_USER_MARK = { demo: true } as const;
+
+/** Indica si el `app_metadata` de un usuario lleva la marca de usuario de demo. */
+export function isDemoUser(appMetadata: unknown): boolean {
+  return (
+    typeof appMetadata === "object" &&
+    appMetadata !== null &&
+    "demo" in appMetadata &&
+    appMetadata.demo === true
+  );
+}
+
+/** Qué hacer según el usuario que ya tenga el email de demo. */
+export type ExistingUserDecision =
+  { action: "create" } | { action: "recreate"; userId: string } | { action: "stop"; error: string };
+
+/**
+ * Decide qué hacer con el email del usuario de demo:
+ * - si no existe nadie con ese email, se crea;
+ * - si existe y no lleva la marca de demo, es un usuario real: no se toca (ni se borra ni se
+ *   le cargan datos), con o sin `--recrear`;
+ * - si es el usuario de demo, sin `--recrear` se detiene para no duplicar y con `--recrear`
+ *   se borra (solo él) y se vuelve a crear.
+ */
+export function decideExistingUser(
+  existing: { id: string; appMetadata: unknown } | null,
+  recreate: boolean,
+): ExistingUserDecision {
+  if (existing === null) {
+    return { action: "create" };
+  }
+  if (!isDemoUser(existing.appMetadata)) {
+    return {
+      action: "stop",
+      error: [
+        "Ya existe un usuario con ese email y no es el usuario de demo: no se toca (ni se borra ni se le cargan datos).",
+        `Usa en ${DEMO_SEED_ENV.email} un email que no sea de ningún usuario.`,
+      ].join("\n"),
+    };
+  }
+  if (!recreate) {
+    return {
+      action: "stop",
+      error: [
+        "El usuario de demo ya existe: no se carga nada para no duplicar datos.",
+        `Para borrarlo (solo a él, con su taller y sus datos) y volver a crearlo, repite con ${RECREATE_FLAG}.`,
+      ].join("\n"),
+    };
+  }
+  return { action: "recreate", userId: existing.id };
+}
+
 // --- Datos de la demo ---------------------------------------------------------------------------
 
 /** Nombre del taller de demostración. */

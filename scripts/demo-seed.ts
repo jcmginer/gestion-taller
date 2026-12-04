@@ -6,7 +6,8 @@
  * - Por defecto solo contra Supabase local; otro destino hay que confirmarlo con
  *   `--confirmar-destino=<URL>` (pasos de publicación en docs/PUBLICACION.md).
  * - Si el usuario de demo ya existe, se detiene; con `--recrear` lo borra (solo a él, y en
- *   cascada su taller) y lo vuelve a crear.
+ *   cascada su taller) y lo vuelve a crear. Solo se considera de demo el usuario con la marca
+ *   `DEMO_USER_MARK` en su `app_metadata`: un usuario real con ese email no se toca nunca.
  *
  * Los datos se escriben con la sesión del propio usuario de demo, así que pasan por RLS y por
  * los triggers de la base de datos: numeración (D-33), kilómetros (D-30), transiciones con
@@ -22,7 +23,9 @@ import {
 import { readLocalSupabase } from "../e2e/support/local-supabase.ts";
 import {
   countDemoWorkOrdersByStatus,
+  decideExistingUser,
   DEMO_CUSTOMERS,
+  DEMO_USER_MARK,
   DEMO_VEHICLES,
   DEMO_WORK_ORDERS,
   DEMO_WORKSHOP,
@@ -59,8 +62,11 @@ function check<T>(result: PostgrestSingleResponse<T>, what: string): T {
   return result.data;
 }
 
-/** Busca el usuario de demo por su email (recorre todas las páginas de usuarios). */
-async function findUserIdByEmail(admin: Client, email: string): Promise<string | null> {
+/** Busca el usuario con el email de demo (recorre todas las páginas de usuarios). */
+async function findUserByEmail(
+  admin: Client,
+  email: string,
+): Promise<{ id: string; appMetadata: unknown } | null> {
   const perPage = 1000;
   const wanted = email.toLowerCase();
   for (let page = 1; ; page++) {
@@ -70,7 +76,7 @@ async function findUserIdByEmail(admin: Client, email: string): Promise<string |
     }
     const found = data.users.find((user) => user.email?.toLowerCase() === wanted);
     if (found) {
-      return found.id;
+      return { id: found.id, appMetadata: found.app_metadata };
     }
     if (data.users.length < perPage) {
       return null;
@@ -83,6 +89,8 @@ async function createDemoUser(admin: Client, config: DemoSeedConfig): Promise<st
     email: config.email,
     password: config.password,
     email_confirm: true,
+    // Marca que solo puede escribir la clave secreta: `--recrear` solo borra usuarios con ella.
+    app_metadata: DEMO_USER_MARK,
   });
   if (error || !data.user) {
     throw new SeedError(`No se ha podido crear el usuario de demo: ${error?.message}`);
@@ -244,17 +252,12 @@ async function main(): Promise<void> {
   );
 
   const admin = createClient<Database>(config.supabaseUrl, config.secretKey, CLIENT_OPTIONS);
-  const existingId = await findUserIdByEmail(admin, config.email);
-  if (existingId) {
-    if (!config.recreate) {
-      throw new SeedError(
-        [
-          "El usuario de demo ya existe: no se carga nada para no duplicar datos.",
-          `Para borrarlo (solo a él, con su taller y sus datos) y volver a crearlo, repite con ${RECREATE_FLAG}.`,
-        ].join("\n"),
-      );
-    }
-    const { error } = await admin.auth.admin.deleteUser(existingId);
+  const decision = decideExistingUser(await findUserByEmail(admin, config.email), config.recreate);
+  if (decision.action === "stop") {
+    throw new SeedError(decision.error);
+  }
+  if (decision.action === "recreate") {
+    const { error } = await admin.auth.admin.deleteUser(decision.userId);
     if (error) {
       throw new SeedError(`No se ha podido borrar el usuario de demo: ${error.message}`);
     }

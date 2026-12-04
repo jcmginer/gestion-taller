@@ -137,6 +137,8 @@ test("carga la demo, no la duplica y --recrear rehace solo el usuario de demo", 
     }
     const { data: authUser } = await adminClient().auth.admin.getUserById(user.id);
     expect(authUser.user?.email_confirmed_at).toBeTruthy();
+    // Lleva la marca de usuario de demo, la única que permite a --recrear borrarlo.
+    expect(authUser.user?.app_metadata.demo).toBe(true);
 
     // «Taller Demo» con todos sus datos de contacto.
     const workshop = await workshopOf(user.id);
@@ -237,5 +239,46 @@ test("carga la demo, no la duplica y --recrear rehace solo el usuario de demo", 
     if (other) {
       await deleteTestUser(other);
     }
+  }
+});
+
+test("un usuario real con el email de demo no se toca, ni con --recrear", async () => {
+  test.slow();
+  const real = await createTestUser();
+  try {
+    const client = await signedInClient(real);
+    const workshopId = await createWorkshop(client, real, "Taller real");
+    const customer = await client
+      .from("customers")
+      .insert({ workshop_id: workshopId, name: "Cliente real", phone: "612345678" })
+      .select("id")
+      .single();
+    if (customer.error) {
+      throw new Error(`No se ha podido crear el cliente de prueba: ${customer.error.message}`);
+    }
+    const before = await workshopTotals(workshopId);
+    const credentials = { email: real.email, password: randomPassword() };
+
+    for (const args of [[], ["--recrear"], ["--local", "--recrear"]]) {
+      const run = await runDemoSeed(
+        args.includes("--local")
+          ? { DEMO_USER_EMAIL: credentials.email, DEMO_USER_PASSWORD: credentials.password }
+          : localDemoEnv(credentials),
+        args,
+      );
+      expect(run.code, args.join(" ")).toBe(1);
+      expect(run.stderr).toContain("no es el usuario de demo: no se toca");
+      expect(run.stdout).not.toContain("borrado");
+
+      // El usuario, su contraseña, su taller y sus datos siguen igual.
+      const { data } = await adminClient().auth.admin.getUserById(real.id);
+      expect(data.user?.id).toBe(real.id);
+      expect(data.user?.app_metadata.demo).toBeUndefined();
+      expect(await workshopOf(real.id)).toMatchObject({ id: workshopId, name: "Taller real" });
+      expect(await workshopTotals(workshopId)).toEqual(before);
+      await signedInClient(real);
+    }
+  } finally {
+    await deleteTestUser(real);
   }
 });

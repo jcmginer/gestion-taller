@@ -82,6 +82,19 @@ export type WorkOrder = {
   statusChanges: WorkOrderStatusChange[];
 };
 
+/** Lo que necesita el documento imprimible (presupuesto u orden de reparación). */
+export type PrintableWorkOrder = {
+  code: string;
+  status: WorkOrderStatus;
+  description: string;
+  mileageKm: number;
+  createdAt: string;
+  vehicle: { plate: string; make: string; model: string };
+  customer: { name: string; taxId: string | null; phone: string };
+  lines: WorkOrderLine[];
+  totals: WorkOrderTotals;
+};
+
 /** Línea que se va a editar, con el estado de su orden (para saber si está bloqueada). */
 export type EditableWorkOrderLine = WorkOrderLine & { orderStatus: WorkOrderStatus };
 
@@ -106,6 +119,8 @@ const LIST_COLUMNS =
 const VEHICLE_ORDER_COLUMNS =
   "id, year, number, status, created_at, mileage_km, lines:work_order_lines(quantity_hundredths, unit_price_cents)";
 const DETAIL_COLUMNS = `id, year, number, status, description, mileage_km, lower_mileage_confirmed, created_at, vehicle:vehicles(id, plate, make, model, customer:customers(id, name, phone)), lines:work_order_lines(${LINE_COLUMNS}), status_changes:work_order_status_changes(id, status, changed_at)`;
+
+const PRINT_COLUMNS = `year, number, status, description, mileage_km, created_at, vehicle:vehicles(plate, make, model, customer:customers(name, tax_id, phone)), lines:work_order_lines(${LINE_COLUMNS})`;
 
 type LineAmountRow = { quantity_hundredths: number; unit_price_cents: number };
 
@@ -198,10 +213,7 @@ export async function getWorkOrder(id: string): Promise<WorkOrder | null> {
   const statusChanges = [...data.status_changes]
     .sort((a, b) => Date.parse(a.changed_at) - Date.parse(b.changed_at) || a.id - b.id)
     .map((change) => ({ id: change.id, status: change.status, changedAt: change.changed_at }));
-  // Las líneas, en el orden en que se añadieron.
-  const lines = [...data.lines].sort(
-    (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
-  );
+  const lines = sortLines(data.lines);
   const { customer, ...vehicle } = data.vehicle;
   return {
     id: data.id,
@@ -216,6 +228,42 @@ export async function getWorkOrder(id: string): Promise<WorkOrder | null> {
     lines: lines.map(toLine),
     totals: totalsOf(lines),
     statusChanges,
+  };
+}
+
+/**
+ * Orden del taller del usuario lista para imprimir, con solo los datos que salen en el
+ * documento, o `null` si no existe o es de otro taller (RLS).
+ */
+export async function getPrintableWorkOrder(id: string): Promise<PrintableWorkOrder | null> {
+  await requireUser();
+  if (!workOrderIdSchema.safeParse(id).success) {
+    return null;
+  }
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("work_orders")
+    .select(PRINT_COLUMNS)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) {
+    throw new Error("No se ha podido cargar la orden.", { cause: error });
+  }
+  if (!data) {
+    return null;
+  }
+  const lines = sortLines(data.lines);
+  const { customer, ...vehicle } = data.vehicle;
+  return {
+    code: formatWorkOrderNumber(data.year, data.number),
+    status: data.status,
+    description: data.description,
+    mileageKm: data.mileage_km,
+    createdAt: data.created_at,
+    vehicle,
+    customer: { name: customer.name, taxId: customer.tax_id, phone: customer.phone },
+    lines: lines.map(toLine),
+    totals: totalsOf(lines),
   };
 }
 
@@ -395,6 +443,13 @@ function toRow(input: WorkOrderLineInput) {
     quantity_hundredths: input.quantity,
     unit_price_cents: input.unitPrice,
   };
+}
+
+/** Líneas en el orden en que se añadieron. */
+function sortLines<Line extends { id: string; created_at: string }>(lines: Line[]): Line[] {
+  return [...lines].sort(
+    (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
+  );
 }
 
 function toLine(row: {

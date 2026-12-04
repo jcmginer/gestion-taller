@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/button-link";
 import { DataItem } from "@/components/data-item";
 import { EmptyState } from "@/components/empty-state";
 import { WorkOrderStatusBadge } from "@/components/work-order-status-badge";
+import { WorkOrderTotalsSummary } from "@/components/work-order-totals";
 import {
   getWorkOrder,
   type WorkOrderLine,
@@ -16,18 +17,12 @@ import {
   formatDate,
   formatDateTime,
   formatEuros,
-  formatHundredths,
   formatKilometres,
   formatPhone,
   phoneHref,
 } from "@/lib/format";
 import { isWorkOrderLocked, type WorkOrderStatus } from "@/lib/work-order-status";
-import {
-  LINE_KIND_LABELS,
-  VAT_RATE_PERCENT,
-  WORK_ORDER_STATUS_LABELS,
-  type WorkOrderTotals,
-} from "@/lib/work-orders";
+import { formatLineQuantity, LINE_KIND_LABELS, WORK_ORDER_STATUS_LABELS } from "@/lib/work-orders";
 import { changeWorkOrderStatusAction } from "../actions";
 import { WorkOrderStatusActions } from "../work-order-status-actions";
 
@@ -68,6 +63,14 @@ async function WorkOrderDetails({ id }: { id: string }) {
         <h1 className="font-mono text-2xl font-bold">{order.code}</h1>
         <WorkOrderStatusBadge status={order.status} />
       </div>
+
+      <ButtonLink
+        href={`/work-orders/${order.id}/print`}
+        variant="secondary"
+        className="self-start"
+      >
+        Imprimir / Guardar PDF
+      </ButtonLink>
 
       <section
         aria-labelledby="work-order-status-heading"
@@ -167,7 +170,7 @@ async function WorkOrderDetails({ id }: { id: string }) {
         )}
       </section>
 
-      <TotalsSummary totals={order.totals} />
+      <WorkOrderTotalsSummary totals={order.totals} />
 
       <StatusHistory changes={order.statusChanges} />
     </>
@@ -224,10 +227,7 @@ function WorkOrderLineItem({
   line: WorkOrderLine;
   editable: boolean;
 }) {
-  const quantity =
-    line.kind === "labour"
-      ? `${formatHundredths(line.quantityHundredths)} h`
-      : formatHundredths(line.quantityHundredths);
+  const quantity = formatLineQuantity(line.kind, line.quantityHundredths);
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1">
@@ -255,44 +255,5 @@ function WorkOrderLineItem({
         ) : null}
       </div>
     </li>
-  );
-}
-
-/** Base imponible, IVA y total (D-27). */
-function TotalsSummary({ totals }: { totals: WorkOrderTotals }) {
-  return (
-    <section
-      aria-labelledby="work-order-totals-heading"
-      className="rounded-xl border border-slate-200 bg-white p-4"
-    >
-      <h2 id="work-order-totals-heading" className="text-lg font-semibold">
-        Totales
-      </h2>
-      <p className="text-sm text-slate-500">Los precios de las líneas no incluyen IVA.</p>
-      <dl className="mt-2 flex flex-col gap-1">
-        <TotalRow label="Base imponible" cents={totals.baseCents} />
-        <TotalRow label={`IVA (${VAT_RATE_PERCENT} %)`} cents={totals.vatCents} />
-        <TotalRow label="Total" cents={totals.totalCents} strong />
-      </dl>
-    </section>
-  );
-}
-
-function TotalRow({
-  label,
-  cents,
-  strong = false,
-}: {
-  label: string;
-  cents: number;
-  strong?: boolean;
-}) {
-  return (
-    <div
-      className={`flex items-baseline justify-between gap-3 ${strong ? "border-t border-slate-200 pt-2 text-lg font-bold" : ""}`}
-    >
-      <dt>{label}</dt>
-      <dd>{formatEuros(cents)}</dd>
-    </div>
   );
 }

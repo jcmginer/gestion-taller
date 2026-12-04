@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateTotals,
   divideRoundingHalfUp,
+  formatLineQuantity,
   formatWorkOrderCount,
   formatWorkOrderNumber,
   LINE_KIND_LABELS,
@@ -398,6 +399,24 @@ describe("readWorkOrderLineFormValues", () => {
       quantity: "4,5",
       unitPrice: "12,90",
     });
+  });
+});
+
+describe("formatLineQuantity", () => {
+  it("añade «h» a las horas de mano de obra", () => {
+    expect(formatLineQuantity("labour", 125)).toBe("1,25 h");
+    expect(formatLineQuantity("labour", 50)).toBe("0,5 h");
+    expect(formatLineQuantity("labour", 400)).toBe("4 h");
+  });
+
+  it("deja la cantidad de los recambios sin unidad", () => {
+    expect(formatLineQuantity("part", 450)).toBe("4,5");
+    expect(formatLineQuantity("part", 999_999)).toBe("9.999,99");
+    expect(formatLineQuantity("part", 0)).toBe("0");
+  });
+
+  it("rechaza cantidades que no son centésimas enteras", () => {
+    expect(() => formatLineQuantity("part", 1.5)).toThrow(TypeError);
   });
 });
 

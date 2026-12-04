@@ -1,1 +1,7 @@
 @import "tailwindcss";
+
+/* Documentos impresos (presupuesto y orden de reparación): A4 vertical con márgenes. */
+@page {
+  size: A4 portrait;
+  margin: 15mm;
+}

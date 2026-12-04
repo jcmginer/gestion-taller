@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { hundredthsToInput, parseHundredths } from "./decimal";
+import { formatHundredths } from "./format";
 import { optionalText, readFormText } from "./forms";
 import { priceCentsSchema, PRICE_INPUT_MAX_LENGTH } from "./money";
 import type { Database } from "./supabase/types";
@@ -38,6 +39,15 @@ export const LINE_KIND_LABELS: Record<WorkOrderLineKind, string> = {
   labour: "Mano de obra",
   part: "Recambio",
 };
+
+/**
+ * Horas o cantidad de una línea (en centésimas) tal como se muestran: con «h» en la mano de
+ * obra («1,25 h») y sin unidad en los recambios («4,5»).
+ */
+export function formatLineQuantity(kind: WorkOrderLineKind, quantityHundredths: number): string {
+  const quantity = formatHundredths(quantityHundredths);
+  return kind === "labour" ? `${quantity} h` : quantity;
+}
 
 /** Número de orden tal como se muestra: año y número correlativo con 4 cifras («OR-2026-0001»). */
 export function formatWorkOrderNumber(year: number, number: number): string {

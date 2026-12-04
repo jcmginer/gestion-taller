@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
-import { type SaveWorkshopResult, updateWorkshopHourlyRate } from "@/lib/data/workshops";
+import { type SaveWorkshopResult, updateWorkshopSettings } from "@/lib/data/workshops";
+import { formatPhone } from "@/lib/format";
 import { centsToInput } from "@/lib/money";
 import {
   readWorkshopSettingsFormValues,
@@ -23,7 +24,7 @@ export type WorkshopSettingsFormState =
 
 const SAVE_FAILED_MESSAGE = "No se han podido guardar los ajustes. Inténtalo de nuevo.";
 
-/** Guarda el precio por hora del taller. */
+/** Guarda el nombre, el CIF/NIF, el precio por hora y los datos de contacto del taller. */
 export async function updateWorkshopSettingsAction(
   _previous: WorkshopSettingsFormState,
   formData: FormData,
@@ -48,7 +49,7 @@ export async function updateWorkshopSettingsAction(
 
   let result: SaveWorkshopResult;
   try {
-    result = await updateWorkshopHourlyRate(parsed.data.hourlyRate);
+    result = await updateWorkshopSettings(parsed.data);
   } catch (error) {
     // Deja pasar las redirecciones de Next.js (p. ej. a /login si la sesión ya no vale).
     unstable_rethrow(error);
@@ -57,18 +58,27 @@ export async function updateWorkshopSettingsAction(
   if (!result.ok) {
     const error =
       result.reason === "invalid"
-        ? "El precio por hora no es válido. Revísalo y vuelve a intentarlo."
+        ? "Algún dato no es válido. Revísalo y vuelve a intentarlo."
         : SAVE_FAILED_MESSAGE;
     return { ok: false, error, values };
   }
 
-  // El panel muestra el precio por hora.
+  // La cabecera muestra el nombre; el panel, el CIF y el precio por hora; los documentos
+  // impresos, todos los datos.
   revalidatePath("/", "layout");
-  // Se muestra el precio tal como queda guardado («45» → «45,00»).
-  const saved = parsed.data.hourlyRate;
+  // Se muestran los datos tal como quedan guardados («45» → «45,00», «+34612345678» →
+  // «612 345 678»).
+  const saved = parsed.data;
   return {
     ok: true,
     data: { message: "Ajustes guardados." },
-    values: { hourlyRate: saved === null ? "" : centsToInput(saved) },
+    values: {
+      name: saved.name,
+      taxId: saved.taxId ?? "",
+      hourlyRate: saved.hourlyRate === null ? "" : centsToInput(saved.hourlyRate),
+      address: saved.address ?? "",
+      phone: saved.phone === null ? "" : formatPhone(saved.phone),
+      email: saved.email ?? "",
+    },
   };
 }

@@ -17,7 +17,13 @@ import {
   signedInClient,
   type TestUser,
 } from "./support/users";
-import { seedCustomers, seedVehicles, seedWorkOrders, setHourlyRate } from "./support/workshops";
+import {
+  seedCustomers,
+  seedVehicles,
+  seedWorkOrders,
+  setHourlyRate,
+  updateWorkshop,
+} from "./support/workshops";
 
 let user: TestUser;
 
@@ -514,6 +520,13 @@ test("las pantallas de órdenes y ajustes caben en 360 px y sus controles miden 
     },
   ]);
   await setHourlyRate(user, 99_999_999);
+  await updateWorkshop(user, {
+    name: "Talleres Mecánicos y Electromecánicos del Mediterráneo Occidental Sociedad Limitada",
+    tax_id: "B12345674",
+    address: "Avenida ".repeat(25).trim(),
+    phone: "961234567",
+    email: `${"taller".repeat(30)}@example.com`,
+  });
   const [orderId] = await seedWorkOrders(user, [
     {
       vehicleId,
@@ -558,6 +571,7 @@ test("las pantallas de órdenes y ajustes caben en 360 px y sus controles miden 
     `/work-orders/${orderId}/lines/new?kind=labour`,
     `/work-orders/${orderId}/lines/new?kind=part`,
     `/work-orders/${orderId}/lines/${line?.id}/edit`,
+    `/work-orders/${orderId}/print`,
   ]) {
     await page.goto(path);
     await expectFitsAndTouchable(page, path);

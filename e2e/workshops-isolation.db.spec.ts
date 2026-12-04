@@ -148,9 +148,30 @@ test("la base de datos valida los datos del taller", async () => {
     { default_hourly_rate_cents: -1 },
     { default_hourly_rate_cents: 100_000_000 },
     { tax_id: "b-1234567" },
+    // Formato correcto pero letra o dígito de control mal: como en los clientes.
+    { tax_id: "B12345675" },
+    { tax_id: "12345678A" },
+    { address: "   " },
+    { address: "a".repeat(201) },
+    { phone: "512345678" },
+    { phone: "612 345 678" },
+    { phone: "+34612345678" },
+    { email: "taller@" },
+    { email: `${"a".repeat(250)}@example.com` },
   ]) {
     const { error } = await ownerClient.from("workshops").update(values).eq("id", ownerWorkshopId);
     expect(error?.code).toBe("23514");
+  }
+
+  // Un CIF, un NIF o un NIE con su control correcto se aceptan, y vaciarlo también.
+  for (const taxId of ["B12345674", "12345678Z", "X1234567L", null]) {
+    const { data, error } = await ownerClient
+      .from("workshops")
+      .update({ tax_id: taxId })
+      .eq("id", ownerWorkshopId)
+      .select("tax_id");
+    expect(error, String(taxId)).toBeNull();
+    expect(data).toEqual([{ tax_id: taxId }]);
   }
 
   const fractional = await ownerClient
@@ -206,4 +227,57 @@ test("el precio por hora es opcional y solo lo cambia el dueño del taller", asy
     .select("default_hourly_rate_cents")
     .eq("id", ownerWorkshopId);
   expect(check.data).toEqual([{ default_hourly_rate_cents: 4500 }]);
+});
+
+test("los datos de contacto son opcionales y solo los ve y cambia el dueño del taller", async () => {
+  const ownerClient = await signedInClient(owner);
+
+  // Un taller nuevo empieza sin datos de contacto.
+  const initial = await ownerClient
+    .from("workshops")
+    .select("address, phone, email")
+    .eq("id", ownerWorkshopId);
+  expect(initial.data).toEqual([{ address: null, phone: null, email: null }]);
+
+  const contact = {
+    address: "a".repeat(200),
+    phone: "961234567",
+    email: "taller@example.com",
+  };
+  const saved = await ownerClient
+    .from("workshops")
+    .update(contact)
+    .eq("id", ownerWorkshopId)
+    .select("address, phone, email");
+  expect(saved.error).toBeNull();
+  expect(saved.data).toEqual([contact]);
+
+  // Otro usuario ni los ve ni los cambia.
+  const intruderClient = await signedInClient(intruder);
+  const read = await intruderClient
+    .from("workshops")
+    .select("address, phone, email")
+    .eq("id", ownerWorkshopId);
+  expect(read.data).toEqual([]);
+
+  const changed = await intruderClient
+    .from("workshops")
+    .update({ address: "Calle Ajena 9", phone: "612345678", email: "intruso@example.com" })
+    .eq("id", ownerWorkshopId)
+    .select("id");
+  expect(changed.data).toEqual([]);
+
+  const check = await ownerClient
+    .from("workshops")
+    .select("address, phone, email")
+    .eq("id", ownerWorkshopId);
+  expect(check.data).toEqual([contact]);
+
+  // Se pueden vaciar.
+  const cleared = await ownerClient
+    .from("workshops")
+    .update({ address: null, phone: null, email: null })
+    .eq("id", ownerWorkshopId)
+    .select("address, phone, email");
+  expect(cleared.data).toEqual([{ address: null, phone: null, email: null }]);
 });

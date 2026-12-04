@@ -13,8 +13,12 @@ function requireEnv(name: "SUPABASE_URL" | "SUPABASE_PUBLISHABLE_KEY" | "SUPABAS
   return value;
 }
 
-/** Cliente con la clave secreta de Supabase local, solo para preparar y limpiar datos. */
-function adminClient(): SupabaseClient<Database> {
+/**
+ * Cliente con la clave secreta de Supabase local: se salta RLS y los permisos de columna.
+ * Sirve para preparar y limpiar datos, y para comprobar que una regla la impone la propia
+ * base de datos (triggers) y no solo los permisos del usuario.
+ */
+export function adminClient(): SupabaseClient<Database> {
   return createClient<Database>(requireEnv("SUPABASE_URL"), requireEnv("SUPABASE_SECRET_KEY"), {
     auth: { persistSession: false, autoRefreshToken: false },
   });

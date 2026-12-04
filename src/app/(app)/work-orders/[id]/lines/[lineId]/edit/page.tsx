@@ -5,9 +5,11 @@ import { BackLink } from "@/components/back-link";
 import { getWorkOrderLine } from "@/lib/data/work-orders";
 import { centsToInput } from "@/lib/money";
 import { hundredthsToInput } from "@/lib/decimal";
+import { isWorkOrderLocked } from "@/lib/work-order-status";
 import { LINE_KIND_LABELS } from "@/lib/work-orders";
 import { deleteWorkOrderLineAction, updateWorkOrderLineAction } from "../../../../actions";
 import { DeleteLineButton } from "../../../../delete-line-button";
+import { LockedWorkOrderNotice } from "../../../../locked-work-order-notice";
 import { WorkOrderLineForm } from "../../../../work-order-line-form";
 
 export const metadata: Metadata = { title: "Editar línea" };
@@ -38,6 +40,9 @@ async function EditLine({ orderId, lineId }: { orderId: string; lineId: string }
     notFound();
   }
   const orderHref = `/work-orders/${orderId}`;
+  if (isWorkOrderLocked(line.orderStatus)) {
+    return <LockedWorkOrderNotice orderHref={orderHref} />;
+  }
 
   return (
     <>

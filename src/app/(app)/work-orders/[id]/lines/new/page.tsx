@@ -6,8 +6,10 @@ import { ButtonLink } from "@/components/button-link";
 import { getWorkOrder } from "@/lib/data/work-orders";
 import { getCurrentWorkshop } from "@/lib/data/workshops";
 import { centsToInput } from "@/lib/money";
+import { isWorkOrderLocked } from "@/lib/work-order-status";
 import { lineKindSchema, type WorkOrderLineKind } from "@/lib/work-orders";
 import { createWorkOrderLineAction } from "../../../actions";
+import { LockedWorkOrderNotice } from "../../../locked-work-order-notice";
 import { WorkOrderLineForm } from "../../../work-order-line-form";
 
 export const metadata: Metadata = { title: "Añadir línea" };
@@ -50,6 +52,9 @@ async function NewLine({ orderId, kind }: { orderId: string; kind: WorkOrderLine
     notFound();
   }
   const orderHref = `/work-orders/${order.id}`;
+  if (isWorkOrderLocked(order.status)) {
+    return <LockedWorkOrderNotice orderHref={orderHref} />;
+  }
   const hourlyRate = workshop.defaultHourlyRateCents;
   const priceHint =
     kind === "labour"

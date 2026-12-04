@@ -1,5 +1,13 @@
 import type { Page } from "@playwright/test";
-import { expect, SERVER_ACTION_TIMEOUT, submitForm, test } from "./support/test";
+import {
+  expect,
+  expectFitsAndTouchable,
+  SERVER_ACTION_TIMEOUT,
+  submitForm,
+  test,
+  visibleText,
+  workOrderHeader,
+} from "./support/test";
 import {
   createTestUser,
   deleteTestUser,
@@ -46,15 +54,6 @@ async function expectTotals(page: Page, base: string, vat: string, total: string
  */
 function field(page: Page, label: string) {
   return page.getByRole("textbox", { name: label, exact: true });
-}
-
-/**
- * Texto visible de la pantalla actual. Next.js conserva ocultas (no visibles) las pantallas
- * anteriores, y en el build de producción el mismo texto puede seguir ahí: p. ej. «Cliente: …»
- * en la tarjeta de la búsqueda y en el alta de la orden, o un error de un formulario anterior.
- */
-function visibleText(page: Page, text: string | RegExp, options?: { exact?: boolean }) {
-  return page.getByText(text, options).filter({ visible: true });
 }
 
 function linesRegion(page: Page) {
@@ -142,7 +141,7 @@ test("abre una orden desde la ficha del vehículo, avisa si los kilómetros baja
   await expect(page).toHaveURL(/\/work-orders\/[0-9a-f-]{36}$/);
   const orderUrl = page.url();
   const data = page.getByRole("region", { name: "Datos de la orden" });
-  await expect(visibleText(page, "Presupuestada", { exact: true })).toBeVisible();
+  await expect(workOrderHeader(page)).toContainText("Presupuestada");
   await expect(data.getByText("119.000 km")).toBeVisible();
   await expect(
     data.getByText("Confirmado aunque eran menos que los últimos registrados."),
@@ -556,32 +555,6 @@ test("las pantallas de órdenes y ajustes caben en 360 px y sus controles miden 
   await page.setViewportSize({ width: 360, height: 740 });
   await loginThroughUi(page, user);
 
-  async function expectFitsAndTouchable(path: string) {
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow, path).toBe(0);
-
-    const controls = page
-      .getByRole("main")
-      .locator("a:visible, button:visible, input:visible:not([type=checkbox]), textarea:visible");
-    for (const control of await controls.all()) {
-      const box = await control.boundingBox();
-      expect(box?.height, `${path}: ${await control.textContent()}`).toBeGreaterThanOrEqual(44);
-      expect(box?.width, `${path}: ${await control.textContent()}`).toBeGreaterThanOrEqual(44);
-    }
-    // Las casillas se marcan tocando su etiqueta, que ocupa al menos 44 px de alto.
-    const checkboxLabels = page
-      .getByRole("main")
-      .locator("label:has(input[type=checkbox]):visible");
-    for (const label of await checkboxLabels.all()) {
-      const box = await label.boundingBox();
-      expect(box?.height, `${path}: casilla`).toBeGreaterThanOrEqual(44);
-      expect(box?.width, `${path}: casilla`).toBeGreaterThanOrEqual(44);
-    }
-  }
-
   for (const path of [
     "/",
     "/settings",
@@ -597,7 +570,7 @@ test("las pantallas de órdenes y ajustes caben en 360 px y sus controles miden 
     `/work-orders/${orderId}/lines/${line?.id}/edit`,
   ]) {
     await page.goto(path);
-    await expectFitsAndTouchable(path);
+    await expectFitsAndTouchable(page, path);
   }
 
   // El aviso de kilómetros, con su casilla, también cabe.
@@ -606,7 +579,7 @@ test("las pantallas de órdenes y ajustes caben en 360 px y sus controles miden 
   await field(page, "Kilómetros").fill("1");
   await submitForm(page, "Crear orden");
   await expect(page.getByRole("checkbox")).toBeVisible();
-  await expectFitsAndTouchable("aviso de kilómetros");
+  await expectFitsAndTouchable(page, "aviso de kilómetros");
 });
 
 test("lo escrito en un cuadro de búsqueda mientras la página carga no se pierde", async ({

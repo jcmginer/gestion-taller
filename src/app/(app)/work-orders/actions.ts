@@ -5,6 +5,8 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
 import {
+  type ChangeWorkOrderStatusResult,
+  changeWorkOrderStatus,
   type CreateWorkOrderResult,
   createWorkOrder,
   createWorkOrderLine,
@@ -15,6 +17,11 @@ import {
 } from "@/lib/data/work-orders";
 import { formatKilometres } from "@/lib/format";
 import { vehicleIdSchema } from "@/lib/vehicles";
+import {
+  canTransition,
+  LOCKED_WORK_ORDER_MESSAGE,
+  workOrderStatusSchema,
+} from "@/lib/work-order-status";
 import {
   lineKindSchema,
   readWorkOrderFormValues,
@@ -29,6 +36,7 @@ import {
   workOrderLineIdSchema,
   workOrderLineSchema,
   workOrderSchema,
+  WORK_ORDER_STATUS_LABELS,
 } from "@/lib/work-orders";
 import { checkActionSession, INVALID_FORM_MESSAGE } from "../action-session";
 
@@ -50,12 +58,23 @@ export type WorkOrderLineFormState =
 /** Estado del botón de borrar una línea. */
 export type DeleteWorkOrderLineState = ActionResult<never> | null;
 
+/** Estado de los botones de cambio de estado de la orden. */
+export type ChangeWorkOrderStatusState = ActionResult<null> | null;
+
 const VEHICLE_NOT_FOUND_MESSAGE = "No se ha encontrado el vehículo.";
 const ORDER_NOT_FOUND_MESSAGE = "No se ha encontrado la orden.";
 const LINE_NOT_FOUND_MESSAGE = "No se ha encontrado la línea.";
 const SAVE_ORDER_FAILED_MESSAGE = "No se ha podido crear la orden. Inténtalo de nuevo.";
 const SAVE_LINE_FAILED_MESSAGE = "No se ha podido guardar la línea. Inténtalo de nuevo.";
 const DELETE_LINE_FAILED_MESSAGE = "No se ha podido borrar la línea. Inténtalo de nuevo.";
+const CHANGE_STATUS_FAILED_MESSAGE =
+  "No se ha podido cambiar el estado de la orden. Inténtalo de nuevo.";
+const INVALID_TRANSITION_MESSAGE = "La orden no puede pasar a ese estado desde el actual.";
+
+const statusChangeSchema = z.object({
+  from: workOrderStatusSchema,
+  to: workOrderStatusSchema,
+});
 
 /** Abre una orden presupuestada para el vehículo y lleva a su ficha. */
 export async function createWorkOrderAction(
@@ -211,12 +230,77 @@ export async function deleteWorkOrderLineAction(
   if (!result.ok) {
     return {
       ok: false,
-      error: result.reason === "not_found" ? LINE_NOT_FOUND_MESSAGE : DELETE_LINE_FAILED_MESSAGE,
+      error:
+        result.reason === "not_found"
+          ? LINE_NOT_FOUND_MESSAGE
+          : result.reason === "locked"
+            ? LOCKED_WORK_ORDER_MESSAGE
+            : DELETE_LINE_FAILED_MESSAGE,
     };
   }
 
   revalidateOrderPaths();
   redirect(`/work-orders/${orderId.data}`);
+}
+
+/**
+ * Cambia el estado de la orden (D-28). El formulario manda el estado que veía el usuario
+ * (`from`) y al que quiere pasar (`to`). Si otra pestaña ya lo cambió, avisa y la ficha
+ * se refresca con el estado actual.
+ */
+export async function changeWorkOrderStatusAction(
+  workOrderId: string,
+  _previous: ChangeWorkOrderStatusState,
+  formData: FormData,
+): Promise<ChangeWorkOrderStatusState> {
+  const sessionError = await checkActionSession();
+  if (sessionError) {
+    return { ok: false, error: sessionError };
+  }
+  const orderId = workOrderIdSchema.safeParse(workOrderId);
+  if (!orderId.success) {
+    return { ok: false, error: ORDER_NOT_FOUND_MESSAGE };
+  }
+  const parsed = statusChangeSchema.safeParse({
+    from: formData.get("from"),
+    to: formData.get("to"),
+  });
+  if (!parsed.success || !canTransition(parsed.data.from, parsed.data.to)) {
+    return { ok: false, error: INVALID_TRANSITION_MESSAGE };
+  }
+
+  let result: ChangeWorkOrderStatusResult;
+  try {
+    result = await changeWorkOrderStatus(orderId.data, parsed.data.from, parsed.data.to);
+  } catch (error) {
+    unstable_rethrow(error);
+    return { ok: false, error: CHANGE_STATUS_FAILED_MESSAGE };
+  }
+
+  if (!result.ok) {
+    if (result.reason === "status_changed") {
+      // La ficha se vuelve a pintar con el estado actual y sus acciones.
+      revalidateOrderPaths();
+      const now = result.currentStatus
+        ? ` Ahora está «${WORK_ORDER_STATUS_LABELS[result.currentStatus]}».`
+        : "";
+      return {
+        ok: false,
+        error: `El estado de la orden ha cambiado mientras tanto (quizá en otra pestaña).${now} Revisa la ficha actualizada.`,
+      };
+    }
+    const error =
+      result.reason === "not_found"
+        ? ORDER_NOT_FOUND_MESSAGE
+        : result.reason === "invalid_transition"
+          ? INVALID_TRANSITION_MESSAGE
+          : CHANGE_STATUS_FAILED_MESSAGE;
+    return { ok: false, error };
+  }
+
+  // Cambian la ficha (estado, acciones e historial), la lista y el historial del vehículo.
+  revalidateOrderPaths();
+  return { ok: true, data: null };
 }
 
 async function saveLine(
@@ -251,7 +335,9 @@ async function saveLine(
         ? notFoundMessage
         : result.reason === "invalid"
           ? "Los datos de la línea no son válidos. Revísalos y vuelve a intentarlo."
-          : SAVE_LINE_FAILED_MESSAGE;
+          : result.reason === "locked"
+            ? LOCKED_WORK_ORDER_MESSAGE
+            : SAVE_LINE_FAILED_MESSAGE;
     return { ok: false, error, values };
   }
 

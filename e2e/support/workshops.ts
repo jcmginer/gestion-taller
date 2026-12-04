@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, TablesInsert } from "../../src/lib/supabase/types";
+import type { Database, Enums, TablesInsert } from "../../src/lib/supabase/types";
 import { signedInClient, type TestUser } from "./users";
 
 export type SeedCustomer = Omit<TablesInsert<"customers">, "workshop_id">;
@@ -128,4 +128,40 @@ export async function seedWorkOrders(user: TestUser, orders: SeedWorkOrder[]): P
     ids.push(orderId);
   }
   return ids;
+}
+
+/**
+ * Camino de estados (D-28) para llevar una orden recién abierta (presupuestada) a cada estado.
+ * Es la definición de D-28 escrita a mano, para no depender de la tabla de src/lib/ que se prueba.
+ */
+export const PATH_TO_STATUS: Record<Enums<"work_order_status">, Enums<"work_order_status">[]> = {
+  quoted: [],
+  approved: ["approved"],
+  rejected: ["rejected"],
+  in_progress: ["approved", "in_progress"],
+  ready: ["approved", "in_progress", "ready"],
+  delivered: ["approved", "in_progress", "ready", "delivered"],
+};
+
+/**
+ * Lleva una orden presupuestada al estado indicado por el camino de D-28, con la función de la
+ * base de datos que usa la app y la sesión del cliente dado.
+ */
+export async function moveWorkOrderTo(
+  client: SupabaseClient<Database>,
+  orderId: string,
+  status: Enums<"work_order_status">,
+): Promise<void> {
+  let from: Enums<"work_order_status"> = "quoted";
+  for (const to of PATH_TO_STATUS[status]) {
+    const { error } = await client.rpc("change_work_order_status", {
+      target_order_id: orderId,
+      from_status: from,
+      to_status: to,
+    });
+    if (error) {
+      throw new Error(`No se ha podido pasar la orden de prueba a «${to}»: ${error.message}`);
+    }
+    from = to;
+  }
 }

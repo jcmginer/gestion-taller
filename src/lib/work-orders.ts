@@ -4,8 +4,9 @@ import { optionalText, readFormText } from "./forms";
 import { priceCentsSchema, PRICE_INPUT_MAX_LENGTH } from "./money";
 import type { Database } from "./supabase/types";
 import { parseMileage } from "./vehicles";
+import type { WorkOrderStatus } from "./work-order-status";
 
-export type WorkOrderStatus = Database["public"]["Enums"]["work_order_status"];
+export type { WorkOrderStatus };
 export type WorkOrderLineKind = Database["public"]["Enums"]["work_order_line_kind"];
 
 /** Límites: los mismos que imponen los `check` de `work_orders` y `work_order_lines`. */

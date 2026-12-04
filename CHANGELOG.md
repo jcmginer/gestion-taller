@@ -26,6 +26,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Totales de la orden con el IVA desglosado: base imponible, IVA (21 %) y total. Cada línea se redondea al céntimo y el IVA se calcula una sola vez sobre la base (#4).
 - Lista de órdenes con número, matrícula, cliente, estado y total (en el móvil, en tarjetas), ficha de la orden y historial de órdenes en la ficha del vehículo (#4).
 - Ajustes del taller: precio por hora (opcional), que se propone al añadir mano de obra y se puede cambiar en cada línea. Se llega desde el panel (#4).
+- Estados de la orden: desde la ficha se acepta o rechaza el presupuesto, se pasa a taller, se marca como lista y se entrega. Solo aparecen las acciones posibles desde el estado actual, sin saltos ni vuelta atrás; rechazar y entregar piden confirmación. Si el estado ya se cambió en otra pestaña, se avisa y la ficha se actualiza (#5).
+- Historial de estados en la ficha de la orden, con la fecha y la hora (de España) del alta y de cada cambio. Las órdenes ya creadas empiezan con su alta como «presupuestada» (#5).
+- Una orden entregada o rechazada ya no se puede modificar: ni su descripción ni sus líneas (añadir, editar o borrar). La ficha deja de ofrecerlo y la base de datos lo impide también (#5).
 
 ### Cambiado
 

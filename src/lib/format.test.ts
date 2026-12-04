@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatEuros, formatHundredths, formatKilometres, formatPhone } from "./format";
+import {
+  formatDate,
+  formatDateTime,
+  formatEuros,
+  formatHundredths,
+  formatKilometres,
+  formatPhone,
+} from "./format";
 
 // Intl usa espacio duro (U+00A0) entre importe y símbolo.
 const normalize = (s: string) => s.replace(/ /g, " ");
@@ -77,5 +84,27 @@ describe("formatDate", () => {
 
   it("rechaza fechas no válidas", () => {
     expect(() => formatDate("no es una fecha")).toThrow(RangeError);
+  });
+});
+
+describe("formatDateTime", () => {
+  it("muestra la fecha y la hora en la hora de España (invierno, UTC+1)", () => {
+    expect(formatDateTime("2026-12-03T09:05:00Z")).toBe("3 de diciembre de 2026 a las 10:05");
+  });
+
+  it("tiene en cuenta el horario de verano (UTC+2) y el cambio de día", () => {
+    expect(formatDateTime("2026-07-01T22:30:00Z")).toBe("2 de julio de 2026 a las 00:30");
+    expect(formatDateTime("2026-12-31T23:00:00Z")).toBe("1 de enero de 2027 a las 00:00");
+  });
+
+  it("acepta las fechas con zona horaria que devuelve la base de datos", () => {
+    expect(formatDateTime("2026-12-04T08:15:42.123456+00:00")).toBe(
+      "4 de diciembre de 2026 a las 09:15",
+    );
+  });
+
+  it("rechaza fechas no válidas", () => {
+    expect(() => formatDateTime("")).toThrow(RangeError);
+    expect(() => formatDateTime("no es una fecha")).toThrow(RangeError);
   });
 });

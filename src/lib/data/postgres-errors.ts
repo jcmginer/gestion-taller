@@ -13,3 +13,18 @@ export const PG_NO_DATA_FOUND = "P0002";
  * llega el último kilometraje registrado.
  */
 export const WORK_ORDER_MILEAGE_BELOW_PREVIOUS = "GT001";
+
+/**
+ * Código propio: al cambiar el estado, la orden ya no está en el estado que veía el usuario
+ * (otra pestaña lo cambió). En `details` llega el estado actual (change_work_order_status).
+ */
+export const WORK_ORDER_STATUS_CHANGED = "GT002";
+
+/** Código propio: transición de estado no válida (D-28). */
+export const WORK_ORDER_INVALID_TRANSITION = "GT003";
+
+/**
+ * Código propio: la orden está entregada o rechazada y ni ella ni sus líneas se pueden
+ * modificar (D-29). En `details` llega su estado.
+ */
+export const WORK_ORDER_LOCKED = "GT004";

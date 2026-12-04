@@ -31,3 +31,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 - El precio por hora del taller pasa a ser opcional: los talleres nuevos empiezan sin precio por hora hasta que lo fijan en «Ajustes del taller» (antes se ponían 45 € por defecto) (#4).
 - La búsqueda de clientes por nombre ya no distingue tildes (agudas y graves) ni diéresis: «garcia» encuentra «García», «GARCÍA» encuentra «Garcia» y «pamies» encuentra «Pàmies». La ñ sigue contando como letra propia: «pena» no encuentra «Peña» (#13).
+
+### Corregido
+
+- Lo que se escribe en el cuadro de búsqueda de Clientes, Vehículos o «Nueva orden» mientras la página aún está cargando ya no se borra al terminar la carga (#4).

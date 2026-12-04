@@ -25,9 +25,7 @@ export default function NewWorkOrderSearchPage({ searchParams }: PageProps<"/wor
         </p>
       </div>
 
-      <Suspense fallback={<PlateSearchForm query="" />}>
-        <PlateSearch query={query} />
-      </Suspense>
+      <PlateSearchForm />
 
       <Suspense
         fallback={
@@ -42,17 +40,12 @@ export default function NewWorkOrderSearchPage({ searchParams }: PageProps<"/wor
   );
 }
 
-async function PlateSearch({ query }: { query: Promise<string> }) {
-  return <PlateSearchForm query={await query} />;
-}
-
-function PlateSearchForm({ query }: { query: string }) {
+function PlateSearchForm() {
   return (
     <SearchForm
       action="/work-orders/new"
       id="work-order-vehicle-search"
       label="Matrícula del vehículo"
-      query={query}
       autoCapitalize="characters"
     />
   );

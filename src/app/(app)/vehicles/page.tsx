@@ -23,9 +23,7 @@ export default function VehiclesPage({ searchParams }: PageProps<"/vehicles">) {
         </p>
       </div>
 
-      <Suspense fallback={<VehicleSearchForm query="" />}>
-        <VehicleSearch query={query} />
-      </Suspense>
+      <VehicleSearchForm />
 
       <Suspense
         fallback={
@@ -40,17 +38,12 @@ export default function VehiclesPage({ searchParams }: PageProps<"/vehicles">) {
   );
 }
 
-async function VehicleSearch({ query }: { query: Promise<string> }) {
-  return <VehicleSearchForm query={await query} />;
-}
-
-function VehicleSearchForm({ query }: { query: string }) {
+function VehicleSearchForm() {
   return (
     <SearchForm
       action="/vehicles"
       id="vehicle-search"
       label="Buscar por matrícula"
-      query={query}
       autoCapitalize="characters"
     />
   );

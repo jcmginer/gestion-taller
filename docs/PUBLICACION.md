@@ -22,7 +22,7 @@ where tax_id is not null and not public.is_valid_spanish_tax_id(tax_id);
 
 - **Sin filas:** se puede seguir.
 - **Error `relation "public.workshops" does not exist`:** producción aún no tiene talleres (no se ha aplicado ninguna migración), así que ningún CIF puede incumplir la regla: se puede seguir con `db:push`.
-- **Error `function public.is_valid_spanish_tax_id(text) does not exist`:** hay talleres, pero falta la migración de clientes, que trae esa función. Sigue con `db:push`: aplica antes esa migración y, si algún CIF no tiene el control correcto, se detiene en la del CIF sin aplicarla. En ese caso, repite la consulta de arriba (ya funcionará), corrige o vacía esos CIF y vuelve a lanzar `db:push`.
+- **Error `function public.is_valid_spanish_tax_id(text) does not exist`:** existe la tabla de talleres, pero falta la migración de clientes, que trae esa función. Sigue con `db:push`: aplica una a una, cada una en su propia transacción, todas las migraciones anteriores a la del CIF (también la de clientes). Si algún CIF no tiene el control correcto, `db:push` **termina con error** en la del CIF: esa no se aplica ni deja nada a medias, pero las anteriores **sí quedan aplicadas**. En ese caso, repite la consulta de arriba (ya funcionará), corrige o vacía esos CIF y vuelve a lanzar `db:push`, que aplicará solo la que falta.
 - **Con filas:** corrige cada CIF con el valor bueno, o vacíalo si no se conoce, y repite la consulta hasta que no devuelva nada:
 
   ```sql

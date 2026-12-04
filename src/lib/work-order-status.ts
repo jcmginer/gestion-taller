@@ -13,6 +13,65 @@ export const workOrderStatusSchema = z.enum(Constants.public.Enums.work_order_st
 });
 
 /**
+ * Valor de cada estado en el filtro del listado de órdenes (`/work-orders?estado=…`): en
+ * español, para que la dirección se entienda al compartirla.
+ */
+export const WORK_ORDER_STATUS_FILTER_VALUES: Readonly<Record<WorkOrderStatus, string>> = {
+  quoted: "presupuestada",
+  approved: "aceptada",
+  rejected: "rechazada",
+  in_progress: "en-taller",
+  ready: "lista",
+  delivered: "entregada",
+};
+
+/** Nombre del parámetro del filtro por estado en el listado de órdenes. */
+export const WORK_ORDER_STATUS_FILTER_PARAM = "estado";
+
+const STATUS_BY_FILTER_VALUE: ReadonlyMap<string, WorkOrderStatus> = new Map(
+  WORK_ORDER_STATUSES.map((status) => [WORK_ORDER_STATUS_FILTER_VALUES[status], status]),
+);
+
+/**
+ * Parámetro `?estado=` del listado de órdenes. Si llega repetido se usa el primero. Se
+ * ignoran los espacios de los extremos y las mayúsculas. Si falta o no es un estado conocido,
+ * se toma como `null` (sin filtro: se listan todas).
+ */
+export const workOrderStatusFilterSchema = z
+  .preprocess(
+    (value) => (Array.isArray(value) ? value[0] : value),
+    z
+      .string()
+      .trim()
+      .toLowerCase()
+      .transform((value, context) => {
+        const status = STATUS_BY_FILTER_VALUE.get(value);
+        if (!status) {
+          context.addIssue({ code: "custom", message: "El estado no es válido." });
+          return z.NEVER;
+        }
+        return status;
+      }),
+  )
+  .nullable()
+  .catch(null);
+
+/** Lee y valida el filtro por estado del listado de órdenes (`?estado=`). */
+export function readWorkOrderStatusFilter(
+  value: string | string[] | undefined,
+): WorkOrderStatus | null {
+  return workOrderStatusFilterSchema.parse(value);
+}
+
+/** Dirección del listado de órdenes filtrado por un estado: «/work-orders?estado=en-taller». */
+export function workOrdersByStatusHref(status: WorkOrderStatus): string {
+  const params = new URLSearchParams({
+    [WORK_ORDER_STATUS_FILTER_PARAM]: WORK_ORDER_STATUS_FILTER_VALUES[status],
+  });
+  return `/work-orders?${params.toString()}`;
+}
+
+/**
  * Transiciones válidas desde cada estado (D-28): presupuestada → aceptada o rechazada;
  * aceptada → en taller; en taller → lista; lista → entregada. Sin saltos ni vuelta atrás.
  * La base de datos impone la misma tabla (`work_order_status_transition_allowed`); la prueba

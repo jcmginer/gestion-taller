@@ -19,6 +19,7 @@ import {
   formatHundredths,
   formatKilometres,
   formatPhone,
+  phoneHref,
 } from "@/lib/format";
 import { isWorkOrderLocked, type WorkOrderStatus } from "@/lib/work-order-status";
 import {
@@ -111,7 +112,7 @@ async function WorkOrderDetails({ id }: { id: string }) {
               {order.customer.name}
             </Link>
             <a
-              href={`tel:+34${order.customer.phone}`}
+              href={phoneHref(order.customer.phone)}
               className="flex min-h-11 w-fit items-center text-slate-700 underline underline-offset-2"
             >
               {formatPhone(order.customer.phone)}

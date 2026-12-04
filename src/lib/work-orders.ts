@@ -47,6 +47,14 @@ export function formatWorkOrderNumber(year: number, number: number): string {
   return `OR-${year}-${String(number).padStart(4, "0")}`;
 }
 
+/** Número de órdenes con su sustantivo: «0 órdenes», «1 orden», «12 órdenes». */
+export function formatWorkOrderCount(count: number): string {
+  if (!Number.isSafeInteger(count) || count < 0) {
+    throw new RangeError(`Se esperaba un número de órdenes entero no negativo: ${count}`);
+  }
+  return count === 1 ? "1 orden" : `${count} órdenes`;
+}
+
 /**
  * División entera redondeando al entero más cercano y, en el empate exacto (medio céntimo),
  * hacia arriba («half-up»): 12,345 € → 12,35 €; 12,344 € → 12,34 €.

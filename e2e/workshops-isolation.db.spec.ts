@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  adminClient,
   anonymousClient,
   createTestUser,
   deleteTestUser,
@@ -84,16 +85,40 @@ test("no se puede traspasar el taller propio a otro usuario", async () => {
 test("no se puede borrar el taller de otro usuario", async () => {
   const intruderClient = await signedInClient(intruder);
 
-  const { data } = await intruderClient
+  const { data, error } = await intruderClient
     .from("workshops")
     .delete()
     .eq("id", ownerWorkshopId)
     .select("id");
-  expect(data).toEqual([]);
+  expect(error?.code).toBe("42501");
+  expect(data).toBeNull();
 
   const ownerClient = await signedInClient(owner);
   const check = await ownerClient.from("workshops").select("id").eq("id", ownerWorkshopId);
   expect(check.data).toEqual([{ id: ownerWorkshopId }]);
+});
+
+test("nadie puede borrar talleres, ni siquiera el suyo propio", async () => {
+  // Las órdenes son documentos que el taller tiene que conservar: el taller no se borra.
+  const ownerClient = await signedInClient(owner);
+
+  const own = await ownerClient.from("workshops").delete().eq("id", ownerWorkshopId).select("id");
+  expect(own.error?.code).toBe("42501");
+  expect(own.data).toBeNull();
+
+  // Tampoco filtrando por dueño (borrar «todos los suyos»).
+  const all = await ownerClient.from("workshops").delete().eq("owner_id", owner.id);
+  expect(all.error?.code).toBe("42501");
+
+  const check = await ownerClient.from("workshops").select("id").eq("id", ownerWorkshopId);
+  expect(check.error).toBeNull();
+  expect(check.data).toEqual([{ id: ownerWorkshopId }]);
+
+  // Sin sesión, tampoco.
+  const anon = await anonymousClient().from("workshops").delete().eq("id", ownerWorkshopId);
+  expect(anon.error?.code).toBe("42501");
+  const stillThere = await adminClient().from("workshops").select("id").eq("id", ownerWorkshopId);
+  expect(stillThere.data).toEqual([{ id: ownerWorkshopId }]);
 });
 
 test("un usuario solo puede tener un taller", async () => {

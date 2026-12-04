@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/empty-state";
 import { WorkOrderCard } from "@/components/work-order-card";
 import { getVehicle } from "@/lib/data/vehicles";
 import { listVehicleWorkOrders } from "@/lib/data/work-orders";
-import { formatDate, formatKilometres, formatPhone } from "@/lib/format";
+import { formatDate, formatKilometres, formatPhone, phoneHref } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Vehículo" };
 
@@ -88,7 +88,7 @@ async function VehicleDetails({ id }: { id: string }) {
             {vehicle.customer.name}
           </Link>
           <a
-            href={`tel:+34${vehicle.customer.phone}`}
+            href={phoneHref(vehicle.customer.phone)}
             className="inline-flex min-h-11 items-center text-slate-700 underline underline-offset-2"
           >
             {formatPhone(vehicle.customer.phone)}

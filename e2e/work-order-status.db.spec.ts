@@ -373,13 +373,18 @@ test("las órdenes se pueden editar en todos los estados salvo entregada y recha
   }
 });
 
-test("al borrar el taller se borran también sus órdenes entregadas y rechazadas", async () => {
+test("al borrar el usuario (clave de servicio) se borran también sus órdenes entregadas y rechazadas", async () => {
   const [delivered = "", rejected = ""] = await openOrders(2);
   await moveWorkOrderTo(ownerClient, delivered, "delivered");
   await moveWorkOrderTo(ownerClient, rejected, "rejected");
 
-  const removed = await ownerClient.from("workshops").delete().eq("id", ownerWorkshopId);
-  expect(removed.error).toBeNull();
+  // El dueño no puede borrar su taller (issue #6): las órdenes se conservan.
+  const refused = await ownerClient.from("workshops").delete().eq("id", ownerWorkshopId);
+  expect(refused.error?.code).toBe("42501");
+
+  // Solo el administrador, al borrar el usuario de Auth, borra en cascada su taller y todo
+  // lo que cuelga de él, también las órdenes bloqueadas (la excepción de los triggers).
+  await deleteTestUser(owner);
 
   const admin = adminClient();
   for (const table of ["work_orders", "work_order_lines", "work_order_status_changes"] as const) {

@@ -119,15 +119,22 @@ function totalsOf(lines: LineAmountRow[]): WorkOrderTotals {
 }
 
 /**
- * Órdenes del taller del usuario, de la más reciente a la más antigua.
- * RLS garantiza que solo se ven las del propio taller.
+ * Órdenes del taller del usuario, de la más reciente a la más antigua; solo las del estado
+ * indicado si se pasa uno. RLS garantiza que solo se ven las del propio taller.
  */
-export async function listWorkOrders(): Promise<WorkOrderListItem[]> {
+export async function listWorkOrders(
+  status: WorkOrderStatus | null = null,
+): Promise<WorkOrderListItem[]> {
   await requireUser();
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("work_orders")
-    .select(LIST_COLUMNS)
+  let query = supabase.from("work_orders").select(LIST_COLUMNS);
+  if (status !== null) {
+    if (!isWorkOrderStatus(status)) {
+      return [];
+    }
+    query = query.eq("status", status);
+  }
+  const { data, error } = await query
     .order("year", { ascending: false })
     .order("number", { ascending: false });
   if (error) {

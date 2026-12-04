@@ -29,11 +29,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Estados de la orden: desde la ficha se acepta o rechaza el presupuesto, se pasa a taller, se marca como lista y se entrega. Solo aparecen las acciones posibles desde el estado actual, sin saltos ni vuelta atrás; rechazar y entregar piden confirmación. Si el estado ya se cambió en otra pestaña, se avisa y la ficha se actualiza (#5).
 - Historial de estados en la ficha de la orden, con la fecha y la hora (de España) del alta y de cada cambio. Las órdenes ya creadas empiezan con su alta como «presupuestada» (#5).
 - Una orden entregada o rechazada ya no se puede modificar: ni su descripción ni sus líneas (añadir, editar o borrar). La ficha deja de ofrecerlo y la base de datos lo impide también (#5).
+- Panel de pendientes: recuento de órdenes por estado (también los que están a cero), cada uno con enlace a sus órdenes; listas de presupuestos pendientes de respuesta (los más antiguos primero, con el total y desde cuándo esperan), coches en taller (con marca, modelo y avería) y coches listos para entregar, con el teléfono del cliente para llamar con un toque. Cada lista muestra hasta 10 órdenes, con «Ver todas» si hay más, y tiene su propio aviso de vacía, de carga y de error. El panel incluye además un buscador de vehículos por matrícula (#6).
+- Lista de órdenes filtrada por estado (`/work-orders?estado=en-taller`), a la que se llega desde el panel (#6).
 
 ### Cambiado
 
 - El precio por hora del taller pasa a ser opcional: los talleres nuevos empiezan sin precio por hora hasta que lo fijan en «Ajustes del taller» (antes se ponían 45 € por defecto) (#4).
 - La búsqueda de clientes por nombre ya no distingue tildes (agudas y graves) ni diéresis: «garcia» encuentra «García», «GARCÍA» encuentra «Garcia» y «pamies» encuentra «Pàmies». La ñ sigue contando como letra propia: «pena» no encuentra «Peña» (#13).
+- Los talleres ya no se pueden borrar, ni desde la app ni desde la API: así se conservan sus órdenes y presupuestos (#6).
 
 ### Corregido
 

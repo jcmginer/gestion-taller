@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { WorkshopSettingsInput } from "@/lib/workshops";
 import { requireUser } from "./auth";
 import { PG_CHECK_VIOLATION, PG_FOREIGN_KEY_VIOLATION } from "./postgres-errors";
 
@@ -11,15 +12,23 @@ export type Workshop = {
   taxId: string | null;
   /** Precio por hora de la mano de obra, en céntimos y sin IVA; `null` si no se ha fijado. */
   defaultHourlyRateCents: number | null;
+  /** Datos de contacto (opcionales) que salen en los documentos impresos. */
+  address: string | null;
+  /** Teléfono español normalizado (9 dígitos). */
+  phone: string | null;
+  email: string | null;
 };
 
-const WORKSHOP_COLUMNS = "id, name, tax_id, default_hourly_rate_cents";
+const WORKSHOP_COLUMNS = "id, name, tax_id, default_hourly_rate_cents, address, phone, email";
 
 type WorkshopRow = {
   id: string;
   name: string;
   tax_id: string | null;
   default_hourly_rate_cents: number | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
 };
 
 /**
@@ -90,20 +99,31 @@ function toWorkshop(row: WorkshopRow): Workshop {
     name: row.name,
     taxId: row.tax_id,
     defaultHourlyRateCents: row.default_hourly_rate_cents,
+    address: row.address,
+    phone: row.phone,
+    email: row.email,
   };
 }
 
 export type SaveWorkshopResult = { ok: true } | { ok: false; reason: "invalid" | "failed" };
 
-/** Cambia el precio por hora del taller del usuario (`null` lo deja sin fijar). */
-export async function updateWorkshopHourlyRate(
-  hourlyRateCents: number | null,
+/**
+ * Guarda los ajustes del taller del usuario: precio por hora y datos de contacto
+ * (`null` deja cada uno sin fijar). La entrada llega ya validada con `workshopSettingsSchema`.
+ */
+export async function updateWorkshopSettings(
+  input: WorkshopSettingsInput,
 ): Promise<SaveWorkshopResult> {
   const workshopId = await getCurrentWorkshopId();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("workshops")
-    .update({ default_hourly_rate_cents: hourlyRateCents })
+    .update({
+      default_hourly_rate_cents: input.hourlyRate,
+      address: input.address,
+      phone: input.phone,
+      email: input.email,
+    })
     .eq("id", workshopId)
     .select("id")
     .maybeSingle();

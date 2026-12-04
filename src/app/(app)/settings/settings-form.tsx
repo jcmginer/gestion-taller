@@ -1,10 +1,10 @@
 "use client";
 
 import { useActionState, useId } from "react";
-import { FormField } from "@/components/form-field";
+import { FormField, TextAreaField } from "@/components/form-field";
 import { SubmitButton } from "@/components/submit-button";
 import { PRICE_INPUT_MAX_LENGTH } from "@/lib/money";
-import type { WorkshopSettingsFormValues } from "@/lib/workshops";
+import { WORKSHOP_ADDRESS_MAX_LENGTH, type WorkshopSettingsFormValues } from "@/lib/workshops";
 import { updateWorkshopSettingsAction, type WorkshopSettingsFormState } from "./actions";
 
 /** Formulario «Ajustes del taller». Valida en el servidor y muestra los errores junto al campo. */
@@ -42,6 +42,46 @@ export function SettingsForm({ initialValues }: { initialValues: WorkshopSetting
         defaultValue={values.hourlyRate}
         errors={fieldErrors?.hourlyRate}
       />
+
+      <fieldset className="flex flex-col gap-4">
+        <legend className="mb-1 text-lg font-semibold">Datos de contacto</legend>
+        <p className="text-sm text-slate-500">
+          Salen en los presupuestos y órdenes de reparación impresos. Todos son opcionales.
+        </p>
+        <TextAreaField
+          id={`${idPrefix}-address`}
+          name="address"
+          label="Dirección (opcional)"
+          hint={`Calle, número, código postal y localidad. Hasta ${WORKSHOP_ADDRESS_MAX_LENGTH} caracteres.`}
+          rows={2}
+          autoComplete="off"
+          defaultValue={values.address}
+          errors={fieldErrors?.address}
+        />
+        <FormField
+          id={`${idPrefix}-phone`}
+          name="phone"
+          label="Teléfono (opcional)"
+          hint="Número español de 9 dígitos, con o sin +34."
+          type="tel"
+          inputMode="tel"
+          autoComplete="off"
+          required={false}
+          defaultValue={values.phone}
+          errors={fieldErrors?.phone}
+        />
+        <FormField
+          id={`${idPrefix}-email`}
+          name="email"
+          label="Email (opcional)"
+          type="email"
+          inputMode="email"
+          autoComplete="off"
+          required={false}
+          defaultValue={values.email}
+          errors={fieldErrors?.email}
+        />
+      </fieldset>
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <SubmitButton pendingLabel="Guardando…">Guardar ajustes</SubmitButton>

@@ -21,7 +21,7 @@ Supabase
 
 | Tabla                       | Qué guarda                                                    | Relación                  |
 | --------------------------- | ------------------------------------------------------------- | ------------------------- |
-| `workshops`                 | El taller (uno por usuario)                                   | `owner_id` → `auth.users` |
+| `workshops`                 | El taller (uno por usuario) y sus datos de contacto           | `owner_id` → `auth.users` |
 | `customers`                 | Clientes del taller                                           | → `workshops`             |
 | `vehicles`                  | Vehículos: matrícula, marca, modelo, km                       | → `customers`             |
 | `work_orders`               | Órdenes de reparación y su estado                             | → `vehicles`              |

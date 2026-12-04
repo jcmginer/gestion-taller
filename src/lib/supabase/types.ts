@@ -296,28 +296,37 @@ export type Database = {
       };
       workshops: {
         Row: {
+          address: string | null;
           created_at: string;
           default_hourly_rate_cents: number | null;
+          email: string | null;
           id: string;
           name: string;
           owner_id: string;
+          phone: string | null;
           tax_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          address?: string | null;
           created_at?: string;
           default_hourly_rate_cents?: number | null;
+          email?: string | null;
           id?: string;
           name?: string;
           owner_id: string;
+          phone?: string | null;
           tax_id?: string | null;
         };
         Update: {
+          address?: string | null;
           created_at?: string;
           default_hourly_rate_cents?: number | null;
+          email?: string | null;
           id?: string;
           name?: string;
           owner_id?: string;
+          phone?: string | null;
           tax_id?: string | null;
         };
         Relationships: [];

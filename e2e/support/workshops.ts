@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Enums, TablesInsert } from "../../src/lib/supabase/types";
+import type { Database, Enums, TablesInsert, TablesUpdate } from "../../src/lib/supabase/types";
 import { signedInClient, type TestUser } from "./users";
 
 export type SeedCustomer = Omit<TablesInsert<"customers">, "workshop_id">;
@@ -72,6 +72,18 @@ export async function setHourlyRate(user: TestUser, cents: number | null): Promi
     .eq("owner_id", user.id);
   if (error) {
     throw new Error(`No se ha podido fijar el precio por hora de prueba: ${error.message}`);
+  }
+}
+
+/** Cambia datos del taller del usuario (ya creado), con su sesión (RLS incluido). */
+export async function updateWorkshop(
+  user: TestUser,
+  values: Pick<TablesUpdate<"workshops">, "name" | "tax_id" | "address" | "phone" | "email">,
+): Promise<void> {
+  const client = await signedInClient(user);
+  const { error } = await client.from("workshops").update(values).eq("owner_id", user.id);
+  if (error) {
+    throw new Error(`No se han podido cambiar los datos del taller de prueba: ${error.message}`);
   }
 }
 

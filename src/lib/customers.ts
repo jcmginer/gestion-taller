@@ -4,7 +4,8 @@ import { SEARCH_QUERY_MAX_LENGTH } from "./search";
 
 /** Longitudes máximas: las mismas que imponen los `check` de la tabla `customers`. */
 export const CUSTOMER_NAME_MAX_LENGTH = 120;
-export const CUSTOMER_EMAIL_MAX_LENGTH = 254;
+/** Longitud máxima de un email (clientes y taller): la imponen los `check` de la base de datos. */
+export const EMAIL_MAX_LENGTH = 254;
 export const CUSTOMER_NOTES_MAX_LENGTH = 2000;
 
 /**
@@ -15,6 +16,36 @@ export function normalizeSpanishPhone(raw: string): string | null {
   const compact = stripSeparators(raw);
   const match = /^(?:\+34)?([6-9]\d{8})$/.exec(compact);
   return match ? match[1] : null;
+}
+
+export const SPANISH_PHONE_MESSAGE =
+  "Escribe un teléfono español de 9 dígitos que empiece por 6, 7, 8 o 9.";
+
+/** Normaliza un teléfono escrito (no vacío) o añade el error de formato al esquema. */
+function toSpanishPhone(value: string, context: z.RefinementCtx): string {
+  const phone = normalizeSpanishPhone(value);
+  if (!phone) {
+    context.addIssue({ code: "custom", message: SPANISH_PHONE_MESSAGE });
+    return z.NEVER;
+  }
+  return phone;
+}
+
+/** Teléfono español opcional: vacío → `null`; si no, normalizado (9 dígitos) o error. */
+export function optionalSpanishPhoneSchema() {
+  return optionalText().transform((value, context) =>
+    value === null ? null : toSpanishPhone(value, context),
+  );
+}
+
+/** Email opcional: vacío → `null`; si no, con formato válido y como mucho 254 caracteres. */
+export function optionalEmailSchema() {
+  return optionalText().pipe(
+    z
+      .email("Escribe un email válido.")
+      .max(EMAIL_MAX_LENGTH, "El email es demasiado largo.")
+      .nullable(),
+  );
 }
 
 const DNI_LETTERS = "TRWAGMYFPDXBNJZSQVHLCKE";
@@ -91,23 +122,8 @@ export const customerSchema = z.object({
     .string({ error: "Escribe el teléfono del cliente." })
     .trim()
     .min(1, "Escribe el teléfono del cliente.")
-    .transform((value, context) => {
-      const phone = normalizeSpanishPhone(value);
-      if (!phone) {
-        context.addIssue({
-          code: "custom",
-          message: "Escribe un teléfono español de 9 dígitos que empiece por 6, 7, 8 o 9.",
-        });
-        return z.NEVER;
-      }
-      return phone;
-    }),
-  email: optionalText().pipe(
-    z
-      .email("Escribe un email válido.")
-      .max(CUSTOMER_EMAIL_MAX_LENGTH, "El email es demasiado largo.")
-      .nullable(),
-  ),
+    .transform(toSpanishPhone),
+  email: optionalEmailSchema(),
   taxId: optionalText()
     .transform((value) => (value === null ? null : normalizeTaxId(value)))
     .refine((value) => value === null || isValidSpanishTaxId(value), {

@@ -16,7 +16,7 @@ Las pruebas e2e y de aislamiento (D-07) crean usuarios, talleres y órdenes. Si 
 - Antes de arrancar ningún servidor ni prueba, `playwright.config.ts` comprueba que la URL de Supabase es local (`localhost`, `127.0.0.1` o `::1`, con `isLocalUrl` de `src/lib/local-url.ts`). Si no lo es, se detiene sin lanzar servidor ni pruebas y dice qué URL encontró y cómo corregirlo.
 - En modo CI (`CI=1`) la app se sirve con `next start`, que usa un build ya hecho con `NEXT_PUBLIC_SUPABASE_URL` incrustada. Ese build lo hace siempre `npm run build:e2e`: compila contra Supabase local (o se detiene si la URL no es local) y deja el testigo `.next/e2e-supabase.json` con el `BUILD_ID` y la URL. Las e2e solo reutilizan el `.next` si el testigo coincide con el `BUILD_ID` actual y con la Supabase local; si no (por ejemplo, tras un `npm run build` normal con `.env.local`), recompilan antes de arrancar. Cada `next build` genera un `BUILD_ID` nuevo, así que un build ajeno nunca pasa por bueno.
 - `npm run build` y el despliegue de Vercel no cambian: usan sus variables de siempre.
-- Las migraciones se aplican a producción a mano y de forma explícita (`npm run db:push`), solo desde `main`.
+- Las migraciones se aplican a producción a mano y de forma explícita (`npm run db:push`), solo desde `main`. Ver la nota del 2026-12-04.
 
 ## Cómo ejecutar las e2e
 
@@ -61,3 +61,7 @@ En modo CI en local no hace falta compilar antes: si el `.next` no lo hizo `npm 
 - La CI tarda algo más porque arranca la base de datos local.
 - En local, Studio no muestra registros (Logs) porque analytics está desactivado; si hace falta para depurar, se puede activar temporalmente en `supabase/config.jsonc`.
 - Las e2e en modo CI pueden recompilar la app si el `.next` no es un build de e2e.
+
+## Nota (2026-12-04)
+
+Con la CLI de Supabase 3.5.0, `supabase db push` aplica las migraciones a la base **local** por defecto; para el proyecto vinculado hace falta `--remote`. El script `db:push` era `supabase db push`, así que no habría tocado producción. Desde esta fecha es `supabase db push --remote`: `npm run db:push` aplica las migraciones al proyecto vinculado con `npx supabase link`, que es el de producción. La decisión no cambia. Pasos en [`docs/PUBLICACION.md`](../PUBLICACION.md).

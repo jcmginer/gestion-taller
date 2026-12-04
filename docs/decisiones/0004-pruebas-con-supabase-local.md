@@ -26,6 +26,30 @@ npm run test:e2e          # modo normal: next dev contra Supabase local
 CI=1 npm run test:e2e     # modo CI: recompila contra Supabase local si hace falta y usa next start
 ```
 
+### Trabajadores en paralelo
+
+Por defecto las e2e usan **2 trabajadores en local y 1 en la CI**. Cada prueba crea, autentica y borra usuarios en Supabase local, que corre en una máquina virtual de Docker con pocos recursos (Colima arranca con 2 CPU y 2 GiB).
+
+Medido en el issue #20 (82 pruebas por ejecución completa):
+
+- **Con analytics activado** (el valor de fábrica de la CLI), el contenedor de Logflare se quedaba sin memoria y se reiniciaba más o menos cada minuto. Mientras arrancaba, la máquina virtual se quedaba sin memoria y aparecían fallos por tiempo: errores `57014` de Postgres, «Processing this request timed out» de Supabase Auth y esperas de 5 s agotadas. Con 2, 3 o 4 trabajadores falló 1 de cada 3 ejecuciones; con 1, 2 de 16.
+- **Con analytics desactivado** (ver más abajo), la máquina virtual queda con más de 500 MB libres y una carga por debajo de 1. Las 9 ejecuciones de prueba pasaron enteras: 3 con 1 trabajador (unos 103 s), 3 con 2 (unos 57 s) y 3 con 4 (unos 41 s).
+
+Se eligen 2 trabajadores porque la suite tarda menos de un minuto y queda margen para máquinas más justas o con otras tareas en marcha. Con 4 la presión de CPU en la máquina virtual es más del doble para ahorrar unos 16 s. Con 2 trabajadores, 5 ejecuciones completas seguidas pasaron enteras, en unos 58 s cada una.
+
+#### Analytics desactivado en local
+
+`supabase/config.jsonc` lleva `"analytics": { "enabled": false }`, así que `npm run db:start` no arranca ni `analytics` (Logflare) ni `vector`, que depende de él. Nada del proyecto lo usa: no hay Edge Functions ni consultas a registros. Lo único que se pierde en local es la sección de registros (Logs) de Studio; las tablas, el editor SQL, Auth y la API funcionan igual. La CI ya excluía estos servicios con `--exclude` y no cambia.
+
+Para cambiarlo sin tocar el código:
+
+```bash
+E2E_WORKERS=3 npm run test:e2e        # variable de entorno: entero mayor o igual que 1
+npm run test:e2e -- --workers=3       # opción de Playwright; tiene prioridad sobre la variable
+```
+
+Si `E2E_WORKERS` no es un entero mayor o igual que 1, las e2e se detienen con un error que lo explica. La lógica está en `resolveE2eWorkers` (`src/lib/e2e-workers.ts`).
+
 `npm run build:e2e` ejecuta TypeScript directamente con Node, por eso el proyecto pide Node 22.18 o posterior (o 23.6 o posterior en la rama 23), según `engines` de `package.json`.
 
 En modo CI en local no hace falta compilar antes: si el `.next` no lo hizo `npm run build:e2e`, las e2e lo rehacen (tarda un par de minutos más). Para preparar el build a mano: `npm run build:e2e`. Después de unas e2e en modo CI, el `.next` apunta a Supabase local; para desplegar o probar con producción, vuelve a ejecutar `npm run build`.
@@ -35,4 +59,5 @@ En modo CI en local no hace falta compilar antes: si el `.next` no lo hizo `npm 
 - Producción solo contiene los datos de demostración preparados para la entrega.
 - Para ejecutar las pruebas e2e en local hace falta Docker en marcha.
 - La CI tarda algo más porque arranca la base de datos local.
+- En local, Studio no muestra registros (Logs) porque analytics está desactivado; si hace falta para depurar, se puede activar temporalmente en `supabase/config.jsonc`.
 - Las e2e en modo CI pueden recompilar la app si el `.next` no es un build de e2e.

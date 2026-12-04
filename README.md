@@ -19,7 +19,7 @@ cp .env.example .env.local   # y rellena los valores de Supabase
 npm run dev
 ```
 
-Para las pruebas e2e, arranca antes Supabase local con `npm run db:start`. Las e2e se detienen si la URL de Supabase no es local, y en modo CI (`CI=1 npm run test:e2e`) solo usan un build hecho contra Supabase local (ver [0004](docs/decisiones/0004-pruebas-con-supabase-local.md)).
+Para las pruebas e2e, arranca antes Supabase local con `npm run db:start` (en local no arranca analytics: Studio no muestra registros). Las e2e se detienen si la URL de Supabase no es local, y en modo CI (`CI=1 npm run test:e2e`) solo usan un build hecho contra Supabase local (ver [0004](docs/decisiones/0004-pruebas-con-supabase-local.md)). Por defecto usan 2 trabajadores en local (1 en la CI); se cambia con `E2E_WORKERS=<n>` o con `npm run test:e2e -- --workers=<n>`.
 
 ## Usuarios
 

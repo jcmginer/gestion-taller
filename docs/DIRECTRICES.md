@@ -18,7 +18,7 @@ Lo que **Develop tiene que cumplir** y **Testing comprueba** en cada revisión. 
 ## Seguridad
 
 - **D-08** · Ninguna clave, contraseña ni token en el código, en las pruebas ni en la documentación. Solo variables de entorno; `.env.example` sin valores reales.
-- **D-09** · Toda tabla de negocio tiene RLS activado y políticas para `select`, `insert`, `update` y `delete` limitadas al taller del usuario.
+- **D-09** · Toda tabla de negocio tiene RLS activado y políticas para `select`, `insert`, `update` y `delete` limitadas al taller del usuario. Excepción: `workshops` no tiene política ni permiso de `delete`, a propósito: un taller no se puede borrar ni desde la app ni desde la API, porque sus órdenes son documentos que debe conservar (#6).
 - **D-10** · Toda Server Action y Route Handler comprueba la sesión en el servidor antes de tocar datos. Ocultar un botón no es seguridad.
 - **D-11** · Toda entrada del usuario se valida en el servidor con Zod antes de usarse.
 - **D-12** · El código que accede a datos lleva `import "server-only"`. Al cliente solo llegan los campos que la interfaz necesita.

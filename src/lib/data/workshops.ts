@@ -108,7 +108,7 @@ function toWorkshop(row: WorkshopRow): Workshop {
 export type SaveWorkshopResult = { ok: true } | { ok: false; reason: "invalid" | "failed" };
 
 /**
- * Guarda los ajustes del taller del usuario: precio por hora y datos de contacto
+ * Guarda los ajustes del taller del usuario: nombre, CIF/NIF, precio por hora y datos de contacto
  * (`null` deja cada uno sin fijar). La entrada llega ya validada con `workshopSettingsSchema`.
  */
 export async function updateWorkshopSettings(
@@ -119,6 +119,8 @@ export async function updateWorkshopSettings(
   const { data, error } = await supabase
     .from("workshops")
     .update({
+      name: input.name,
+      tax_id: input.taxId,
       default_hourly_rate_cents: input.hourlyRate,
       address: input.address,
       phone: input.phone,

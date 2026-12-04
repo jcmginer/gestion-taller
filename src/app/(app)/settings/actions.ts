@@ -24,7 +24,7 @@ export type WorkshopSettingsFormState =
 
 const SAVE_FAILED_MESSAGE = "No se han podido guardar los ajustes. Inténtalo de nuevo.";
 
-/** Guarda el precio por hora y los datos de contacto del taller. */
+/** Guarda el nombre, el CIF/NIF, el precio por hora y los datos de contacto del taller. */
 export async function updateWorkshopSettingsAction(
   _previous: WorkshopSettingsFormState,
   formData: FormData,
@@ -63,7 +63,8 @@ export async function updateWorkshopSettingsAction(
     return { ok: false, error, values };
   }
 
-  // El panel muestra el precio por hora y los documentos impresos, los datos de contacto.
+  // La cabecera muestra el nombre; el panel, el CIF y el precio por hora; los documentos
+  // impresos, todos los datos.
   revalidatePath("/", "layout");
   // Se muestran los datos tal como quedan guardados («45» → «45,00», «+34612345678» →
   // «612 345 678»).
@@ -72,6 +73,8 @@ export async function updateWorkshopSettingsAction(
     ok: true,
     data: { message: "Ajustes guardados." },
     values: {
+      name: saved.name,
+      taxId: saved.taxId ?? "",
       hourlyRate: saved.hourlyRate === null ? "" : centsToInput(saved.hourlyRate),
       address: saved.address ?? "",
       phone: saved.phone === null ? "" : formatPhone(saved.phone),

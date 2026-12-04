@@ -106,6 +106,18 @@ function isValidCifControl(value: string): boolean {
   return control === String(controlDigit) || control === controlLetter;
 }
 
+/**
+ * NIF, NIE o CIF opcional (clientes y taller): vacío → `null`; si no, normalizado (mayúsculas,
+ * sin separadores) y con su letra o dígito de control correctos.
+ */
+export function optionalTaxIdSchema() {
+  return optionalText()
+    .transform((value) => (value === null ? null : normalizeTaxId(value)))
+    .refine((value) => value === null || isValidSpanishTaxId(value), {
+      message: "Escribe un NIF, NIE o CIF válido (revisa la letra o el dígito final).",
+    });
+}
+
 /** Identificador de un cliente (llega en la URL o en la acción de edición). */
 export const customerIdSchema = z.uuid("El cliente no es válido.");
 
@@ -124,11 +136,7 @@ export const customerSchema = z.object({
     .min(1, "Escribe el teléfono del cliente.")
     .transform(toSpanishPhone),
   email: optionalEmailSchema(),
-  taxId: optionalText()
-    .transform((value) => (value === null ? null : normalizeTaxId(value)))
-    .refine((value) => value === null || isValidSpanishTaxId(value), {
-      message: "Escribe un NIF, NIE o CIF válido (revisa la letra o el dígito final).",
-    }),
+  taxId: optionalTaxIdSchema(),
   notes: optionalText().pipe(
     z
       .string()

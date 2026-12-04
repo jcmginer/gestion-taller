@@ -31,6 +31,26 @@ export function SettingsForm({ initialValues }: { initialValues: WorkshopSetting
       ) : null}
 
       <FormField
+        id={`${idPrefix}-name`}
+        name="name"
+        label="Nombre del taller"
+        hint="Sale en la cabecera de la app y en los documentos impresos."
+        autoComplete="off"
+        defaultValue={values.name}
+        errors={fieldErrors?.name}
+      />
+      <FormField
+        id={`${idPrefix}-tax-id`}
+        name="taxId"
+        label="CIF o NIF (opcional)"
+        autoComplete="off"
+        autoCapitalize="characters"
+        required={false}
+        defaultValue={values.taxId}
+        errors={fieldErrors?.taxId}
+      />
+
+      <FormField
         id={`${idPrefix}-hourly-rate`}
         name="hourlyRate"
         label="Precio por hora, sin IVA (opcional)"

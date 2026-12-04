@@ -29,6 +29,8 @@ async function WorkshopSettings() {
   return (
     <SettingsForm
       initialValues={{
+        name: workshop.name,
+        taxId: workshop.taxId ?? "",
         hourlyRate:
           workshop.defaultHourlyRateCents === null
             ? ""

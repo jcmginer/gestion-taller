@@ -4,10 +4,13 @@ import {
   isWorkOrderLocked,
   isWorkOrderStatus,
   nextStatuses,
+  readWorkOrderStatusFilter,
   statusActions,
+  WORK_ORDER_STATUS_FILTER_VALUES,
   WORK_ORDER_STATUSES,
   WORK_ORDER_TRANSITIONS,
   type WorkOrderStatus,
+  workOrdersByStatusHref,
   workOrderStatusSchema,
 } from "./work-order-status";
 import { WORK_ORDER_STATUS_LABELS } from "./work-orders";
@@ -185,6 +188,61 @@ describe("statusActions", () => {
   it("hay una acción por cada transición válida", () => {
     for (const from of WORK_ORDER_STATUSES) {
       expect(statusActions(from).map((action) => action.to)).toEqual(nextStatuses(from));
+    }
+  });
+});
+
+describe("filtro por estado del listado de órdenes", () => {
+  const EXPECTED: ReadonlyArray<[string, WorkOrderStatus]> = [
+    ["presupuestada", "quoted"],
+    ["aceptada", "approved"],
+    ["rechazada", "rejected"],
+    ["en-taller", "in_progress"],
+    ["lista", "ready"],
+    ["entregada", "delivered"],
+  ];
+
+  it("cada estado tiene su valor en español, distinto de los demás", () => {
+    expect(Object.keys(WORK_ORDER_STATUS_FILTER_VALUES).sort()).toEqual(
+      [...WORK_ORDER_STATUSES].sort(),
+    );
+    expect(new Set(Object.values(WORK_ORDER_STATUS_FILTER_VALUES)).size).toBe(
+      WORK_ORDER_STATUSES.length,
+    );
+  });
+
+  it("lee cada valor válido como su estado", () => {
+    for (const [value, status] of EXPECTED) {
+      expect(readWorkOrderStatusFilter(value)).toBe(status);
+    }
+  });
+
+  it("ignora espacios en los extremos y mayúsculas, y si llega repetido usa el primero", () => {
+    expect(readWorkOrderStatusFilter("  En-Taller ")).toBe("in_progress");
+    expect(readWorkOrderStatusFilter(["lista", "entregada"])).toBe("ready");
+  });
+
+  it("sin filtro o con un valor no válido devuelve null (se listan todas)", () => {
+    expect(readWorkOrderStatusFilter(undefined)).toBeNull();
+    expect(readWorkOrderStatusFilter("")).toBeNull();
+    expect(readWorkOrderStatusFilter("   ")).toBeNull();
+    expect(readWorkOrderStatusFilter([])).toBeNull();
+    // Los nombres internos de la base de datos no se aceptan en la dirección.
+    expect(readWorkOrderStatusFilter("quoted")).toBeNull();
+    expect(readWorkOrderStatusFilter("in_progress")).toBeNull();
+    expect(readWorkOrderStatusFilter("en taller")).toBeNull();
+    expect(readWorkOrderStatusFilter("toString")).toBeNull();
+    expect(readWorkOrderStatusFilter("constructor")).toBeNull();
+    expect(readWorkOrderStatusFilter("x".repeat(10_000))).toBeNull();
+  });
+
+  it("la dirección del listado filtrado se lee de vuelta como el mismo estado", () => {
+    expect(workOrdersByStatusHref("in_progress")).toBe("/work-orders?estado=en-taller");
+    expect(workOrdersByStatusHref("quoted")).toBe("/work-orders?estado=presupuestada");
+    for (const status of WORK_ORDER_STATUSES) {
+      const url = new URL(workOrdersByStatusHref(status), "http://localhost");
+      expect(url.pathname).toBe("/work-orders");
+      expect(readWorkOrderStatusFilter(url.searchParams.get("estado") ?? undefined)).toBe(status);
     }
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateTotals,
   divideRoundingHalfUp,
+  formatWorkOrderCount,
   formatWorkOrderNumber,
   LINE_KIND_LABELS,
   lineAmountCents,
@@ -397,5 +398,21 @@ describe("readWorkOrderLineFormValues", () => {
       quantity: "4,5",
       unitPrice: "12,90",
     });
+  });
+});
+
+describe("formatWorkOrderCount", () => {
+  it("usa singular solo para una orden", () => {
+    expect(formatWorkOrderCount(0)).toBe("0 órdenes");
+    expect(formatWorkOrderCount(1)).toBe("1 orden");
+    expect(formatWorkOrderCount(2)).toBe("2 órdenes");
+    expect(formatWorkOrderCount(1234)).toBe("1234 órdenes");
+  });
+
+  it("rechaza números negativos, decimales o no finitos", () => {
+    expect(() => formatWorkOrderCount(-1)).toThrow(RangeError);
+    expect(() => formatWorkOrderCount(1.5)).toThrow(RangeError);
+    expect(() => formatWorkOrderCount(Number.NaN)).toThrow(RangeError);
+    expect(() => formatWorkOrderCount(Number.POSITIVE_INFINITY)).toThrow(RangeError);
   });
 });

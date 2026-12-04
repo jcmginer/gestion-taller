@@ -7,10 +7,21 @@ import { WorkOrderCard } from "@/components/work-order-card";
 import { WorkOrderStatusBadge } from "@/components/work-order-status-badge";
 import { listWorkOrders, type WorkOrderListItem } from "@/lib/data/work-orders";
 import { formatEuros } from "@/lib/format";
+import { readWorkOrderStatusFilter, WORK_ORDER_STATUS_FILTER_PARAM } from "@/lib/work-order-status";
+import {
+  formatWorkOrderCount,
+  WORK_ORDER_STATUS_LABELS,
+  type WorkOrderStatus,
+} from "@/lib/work-orders";
 
 export const metadata: Metadata = { title: "Órdenes" };
 
-export default function WorkOrdersPage() {
+export default function WorkOrdersPage({ searchParams }: PageProps<"/work-orders">) {
+  // El filtro por estado viaja en la URL (?estado=en-taller) y se valida en el servidor.
+  const status = searchParams.then((params) =>
+    readWorkOrderStatusFilter(params[WORK_ORDER_STATUS_FILTER_PARAM]),
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -25,17 +36,29 @@ export default function WorkOrdersPage() {
           </p>
         }
       >
-        <WorkOrderList />
+        <WorkOrderList status={status} />
       </Suspense>
     </div>
   );
 }
 
-async function WorkOrderList() {
-  const orders = await listWorkOrders();
+async function WorkOrderList({
+  status: statusPromise,
+}: {
+  status: Promise<WorkOrderStatus | null>;
+}) {
+  const status = await statusPromise;
+  const orders = await listWorkOrders(status);
 
   if (orders.length === 0) {
-    return (
+    return status ? (
+      <EmptyState>
+        <p>No hay órdenes en estado «{WORK_ORDER_STATUS_LABELS[status]}».</p>
+        <ButtonLink href="/work-orders" variant="secondary">
+          Ver todas las órdenes
+        </ButtonLink>
+      </EmptyState>
+    ) : (
       <EmptyState>
         <p>Aún no tienes órdenes de reparación.</p>
         <ButtonLink href="/work-orders/new">Abrir la primera orden</ButtonLink>
@@ -45,9 +68,20 @@ async function WorkOrderList() {
 
   return (
     <section aria-label="Lista de órdenes" className="flex flex-col gap-3">
-      <p className="text-sm text-slate-600">
-        {orders.length === 1 ? "1 orden" : `${orders.length} órdenes`}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-slate-600">
+          {formatWorkOrderCount(orders.length)}
+          {status ? ` en estado «${WORK_ORDER_STATUS_LABELS[status]}»` : null}
+        </p>
+        {status ? (
+          <Link
+            href="/work-orders"
+            className="inline-flex min-h-11 items-center text-sm font-medium underline"
+          >
+            Ver todas
+          </Link>
+        ) : null}
+      </div>
       <WorkOrderCards orders={orders} />
       <WorkOrderTable orders={orders} />
     </section>

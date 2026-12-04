@@ -148,6 +148,9 @@ test("la base de datos valida los datos del taller", async () => {
     { default_hourly_rate_cents: -1 },
     { default_hourly_rate_cents: 100_000_000 },
     { tax_id: "b-1234567" },
+    // Formato correcto pero letra o dígito de control mal: como en los clientes.
+    { tax_id: "B12345675" },
+    { tax_id: "12345678A" },
     { address: "   " },
     { address: "a".repeat(201) },
     { phone: "512345678" },
@@ -158,6 +161,17 @@ test("la base de datos valida los datos del taller", async () => {
   ]) {
     const { error } = await ownerClient.from("workshops").update(values).eq("id", ownerWorkshopId);
     expect(error?.code).toBe("23514");
+  }
+
+  // Un CIF, un NIF o un NIE con su control correcto se aceptan, y vaciarlo también.
+  for (const taxId of ["B12345674", "12345678Z", "X1234567L", null]) {
+    const { data, error } = await ownerClient
+      .from("workshops")
+      .update({ tax_id: taxId })
+      .eq("id", ownerWorkshopId)
+      .select("tax_id");
+    expect(error, String(taxId)).toBeNull();
+    expect(data).toEqual([{ tax_id: taxId }]);
   }
 
   const fractional = await ownerClient

@@ -4,7 +4,11 @@ import { useActionState, useId } from "react";
 import { FormField, TextAreaField } from "@/components/form-field";
 import { SubmitButton } from "@/components/submit-button";
 import { PRICE_INPUT_MAX_LENGTH } from "@/lib/money";
-import { WORKSHOP_ADDRESS_MAX_LENGTH, type WorkshopSettingsFormValues } from "@/lib/workshops";
+import {
+  WORKSHOP_ADDRESS_MAX_LENGTH,
+  WORKSHOP_TAX_ID_INPUT_MAX_LENGTH,
+  type WorkshopSettingsFormValues,
+} from "@/lib/workshops";
 import { updateWorkshopSettingsAction, type WorkshopSettingsFormState } from "./actions";
 
 /** Formulario «Ajustes del taller». Valida en el servidor y muestra los errores junto al campo. */
@@ -44,6 +48,7 @@ export function SettingsForm({ initialValues }: { initialValues: WorkshopSetting
         name="taxId"
         label="CIF o NIF (opcional)"
         autoComplete="off"
+        maxLength={WORKSHOP_TAX_ID_INPUT_MAX_LENGTH}
         autoCapitalize="characters"
         required={false}
         defaultValue={values.taxId}

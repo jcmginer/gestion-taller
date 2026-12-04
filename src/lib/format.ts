@@ -69,3 +69,21 @@ export function formatDate(isoDate: string): string {
   }
   return dateFormatter.format(date);
 }
+
+const dateTimeFormatter = new Intl.DateTimeFormat("es-ES", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Madrid",
+});
+
+/** Muestra una fecha y hora (ISO) en la hora de España: «3 de diciembre de 2026 a las 10:05». */
+export function formatDateTime(isoDate: string): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) {
+    throw new RangeError(`Fecha no válida: ${isoDate}`);
+  }
+  return dateTimeFormatter.format(date);
+}

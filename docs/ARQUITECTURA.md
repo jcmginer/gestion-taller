@@ -36,6 +36,10 @@ Los talleres no se pueden borrar, ni desde la app ni desde la API: las órdenes 
 
 Importes en céntimos enteros (ver [0002](decisiones/0002-importes-en-centimos.md)).
 
+## Datos de demostración
+
+`npm run demo:seed` (`scripts/demo-seed.ts`) crea el usuario de prueba con la API de administración de Supabase y carga su «Taller Demo» con la sesión de ese usuario, así que pasa por RLS y por los triggers (numeración, kilómetros, transiciones y bloqueo). Los datos y la lógica pura (configuración, calendario) están en `src/lib/demo-seed.ts`, con sus pruebas. Por defecto solo carga en Supabase local; pasos para producción, criterio de los datos inventados y cómo se fechan en las últimas semanas en [PUBLICACION.md](PUBLICACION.md).
+
 ## Estructura de carpetas
 
 ```
@@ -46,8 +50,10 @@ src/
   lib/supabase/   Clientes de Supabase para servidor y navegador
 supabase/
   migrations/     Esquema y políticas RLS versionados
+scripts/          Scripts de mantenimiento (carga de la demo: npm run demo:seed)
 e2e/              Pruebas Playwright (escritorio, Android, iPhone)
 docs/
   decisiones/     Registro de decisiones de arquitectura
   revisiones/     Informes del agente Testing
+  capturas/       Capturas de la app para el README
 ```

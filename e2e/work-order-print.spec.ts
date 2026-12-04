@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { euros, expect, madridYear, test } from "./support/test";
 import {
+  adminClient,
   createTestUser,
   deleteTestUser,
   loginThroughUi,
@@ -138,7 +139,10 @@ test("una orden presupuestada se imprime como presupuesto, con validez, datos, l
 
   // Número y fecha.
   await expect(dataValue(document, "Número")).toHaveText(`OR-${madridYear()}-0001`);
-  await expect(dataValue(document, "Fecha")).toHaveText(madridToday());
+  await expect(dataValue(document, "Fecha del presupuesto")).toHaveText(madridToday());
+  // El presupuesto solo lleva la fecha del presupuesto, y no lleva marca.
+  await expect(document.getByText("Fecha de entrada en taller")).toHaveCount(0);
+  await expect(page.getByTestId("document-mark")).toHaveCount(0);
 
   // Cliente y vehículo.
   const customer = document.getByRole("region", { name: "Cliente" });
@@ -217,15 +221,31 @@ test("una orden presupuestada se imprime como presupuesto, con validez, datos, l
   await expect(page.getByRole("navigation", { name: "Principal" })).toBeVisible();
 });
 
-test("una orden rechazada también sale como presupuesto", async ({ page }) => {
+test("una orden rechazada sale como presupuesto marcado «Rechazado» y sin validez", async ({
+  page,
+}) => {
   const orderId = await seedOrder(user, LINES);
   const client = await signedInClient(user);
   await moveWorkOrderTo(client, orderId, "rejected");
   await loginThroughUi(page, user);
 
   await page.goto(`/work-orders/${orderId}/print`);
+  const document = page.getByRole("article", { name: "Presupuesto" });
   await expect(page.getByRole("heading", { name: "Presupuesto", level: 1 })).toBeVisible();
-  await expect(page.getByText(VALIDITY, { exact: true })).toBeVisible();
+  const mark = document.getByTestId("document-mark");
+  await expect(mark).toBeVisible();
+  await expect(mark).toHaveText("Rechazado");
+  await expect(page.getByText(VALIDITY)).toHaveCount(0);
+  await expect(dataValue(document, "Fecha del presupuesto")).toHaveText(madridToday());
+  await expect(document.getByText("Fecha de entrada en taller")).toHaveCount(0);
+  await expectTotals(page, "81,25", "17,06", "98,31");
+
+  // La marca también sale al imprimir.
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("navigation", { name: "Principal" })).toBeHidden();
+  await expect(mark).toBeVisible();
+  await expect(mark).toHaveText("Rechazado");
+  await expect(page.getByText(VALIDITY)).toHaveCount(0);
 });
 
 test("una orden en taller sin líneas se imprime como orden de reparación, sin validez y con totales a cero", async ({
@@ -234,6 +254,15 @@ test("una orden en taller sin líneas se imprime como orden de reparación, sin 
   const orderId = await seedOrder(user, [], null);
   const client = await signedInClient(user);
   await moveWorkOrderTo(client, orderId, "in_progress");
+  // La entrada en taller, en otro día (y cerca de medianoche, para comprobar la hora de España).
+  const entry = await adminClient()
+    .from("work_order_status_changes")
+    .update({ changed_at: "2026-12-31T23:30:00Z" })
+    .eq("work_order_id", orderId)
+    .eq("status", "in_progress")
+    .select("id");
+  expect(entry.error).toBeNull();
+  expect(entry.data).toHaveLength(1);
   await loginThroughUi(page, user);
   await page.goto(`/work-orders/${orderId}`);
   await page.getByRole("link", { name: "Imprimir / Guardar PDF" }).click();
@@ -255,6 +284,11 @@ test("una orden en taller sin líneas se imprime como orden de reparación, sin 
   await expect(dataValue(document, "Número")).toHaveText(`OR-${madridYear()}-0001`);
   await expect(dataValue(document, "Kilómetros")).toHaveText("120.500 km");
 
+  // Las dos fechas: la del presupuesto (alta) y la de entrada en taller (historial).
+  await expect(dataValue(document, "Fecha del presupuesto")).toHaveText(madridToday());
+  await expect(dataValue(document, "Fecha de entrada en taller")).toHaveText("1 de enero de 2027");
+  await expect(page.getByTestId("document-mark")).toHaveCount(0);
+
   await expect(document.getByText("Sin líneas", { exact: true })).toBeVisible();
   await expect(document.getByRole("table")).toHaveCount(0);
   await expectTotals(page, "0,00", "0,00", "0,00");
@@ -275,6 +309,10 @@ test("una orden entregada también sale como orden de reparación", async ({ pag
   await page.goto(`/work-orders/${orderId}/print`);
   await expect(page.getByRole("heading", { name: "Orden de reparación", level: 1 })).toBeVisible();
   await expect(page.getByText(VALIDITY)).toHaveCount(0);
+  await expect(page.getByTestId("document-mark")).toHaveCount(0);
+  const document = page.getByRole("article", { name: "Orden de reparación" });
+  await expect(dataValue(document, "Fecha del presupuesto")).toHaveText(madridToday());
+  await expect(dataValue(document, "Fecha de entrada en taller")).toHaveText(madridToday());
   await expectTotals(page, "81,25", "17,06", "98,31");
 });
 

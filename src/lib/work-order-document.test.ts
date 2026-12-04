@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   QUOTE_VALIDITY_TEXT,
+  REJECTED_QUOTE_MARK,
+  showsWorkshopEntryDate,
+  workOrderDocumentMark,
   workOrderDocumentKind,
   workOrderDocumentTitle,
   workOrderDocumentValidity,
@@ -48,13 +51,40 @@ describe("workOrderDocumentTitle", () => {
 });
 
 describe("workOrderDocumentValidity", () => {
-  it("solo el presupuesto lleva la validez de 30 días", () => {
+  it("solo el presupuesto presupuestado o aceptado lleva la validez de 30 días", () => {
     expect(QUOTE_VALIDITY_TEXT).toBe("Válido 30 días desde la fecha del presupuesto");
-    for (const status of QUOTE_STATUSES) {
+    for (const status of ["quoted", "approved"] as const) {
       expect(workOrderDocumentValidity(status), status).toBe(QUOTE_VALIDITY_TEXT);
     }
-    for (const status of REPAIR_ORDER_STATUSES) {
+  });
+
+  it("ni el presupuesto rechazado ni la orden de reparación llevan validez", () => {
+    for (const status of ["rejected", ...REPAIR_ORDER_STATUSES] as const) {
       expect(workOrderDocumentValidity(status), status).toBeNull();
+    }
+  });
+});
+
+describe("workOrderDocumentMark", () => {
+  it("el presupuesto rechazado lleva la marca «Rechazado»", () => {
+    expect(REJECTED_QUOTE_MARK).toBe("Rechazado");
+    expect(workOrderDocumentMark("rejected")).toBe("Rechazado");
+  });
+
+  it("ningún otro estado lleva marca", () => {
+    for (const status of WORK_ORDER_STATUSES.filter((status) => status !== "rejected")) {
+      expect(workOrderDocumentMark(status), status).toBeNull();
+    }
+  });
+});
+
+describe("showsWorkshopEntryDate", () => {
+  it("solo la orden de reparación muestra la fecha de entrada en taller", () => {
+    for (const status of QUOTE_STATUSES) {
+      expect(showsWorkshopEntryDate(status), status).toBe(false);
+    }
+    for (const status of REPAIR_ORDER_STATUSES) {
+      expect(showsWorkshopEntryDate(status), status).toBe(true);
     }
   });
 });

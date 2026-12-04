@@ -88,7 +88,10 @@ export type PrintableWorkOrder = {
   status: WorkOrderStatus;
   description: string;
   mileageKm: number;
+  /** Alta de la orden: fecha del presupuesto. */
   createdAt: string;
+  /** Cambio a «en taller» según el historial, o `null` si aún no ha entrado. */
+  workshopEntryAt: string | null;
   vehicle: { plate: string; make: string; model: string };
   customer: { name: string; taxId: string | null; phone: string };
   lines: WorkOrderLine[];
@@ -120,7 +123,7 @@ const VEHICLE_ORDER_COLUMNS =
   "id, year, number, status, created_at, mileage_km, lines:work_order_lines(quantity_hundredths, unit_price_cents)";
 const DETAIL_COLUMNS = `id, year, number, status, description, mileage_km, lower_mileage_confirmed, created_at, vehicle:vehicles(id, plate, make, model, customer:customers(id, name, phone)), lines:work_order_lines(${LINE_COLUMNS}), status_changes:work_order_status_changes(id, status, changed_at)`;
 
-const PRINT_COLUMNS = `year, number, status, description, mileage_km, created_at, vehicle:vehicles(plate, make, model, customer:customers(name, tax_id, phone)), lines:work_order_lines(${LINE_COLUMNS})`;
+const PRINT_COLUMNS = `year, number, status, description, mileage_km, created_at, vehicle:vehicles(plate, make, model, customer:customers(name, tax_id, phone)), lines:work_order_lines(${LINE_COLUMNS}), entries:work_order_status_changes(status, changed_at)`;
 
 type LineAmountRow = { quantity_hundredths: number; unit_price_cents: number };
 
@@ -245,6 +248,8 @@ export async function getPrintableWorkOrder(id: string): Promise<PrintableWorkOr
     .from("work_orders")
     .select(PRINT_COLUMNS)
     .eq("id", id)
+    // Del historial solo hace falta el cambio a «en taller» (fecha de entrada).
+    .eq("entries.status", "in_progress")
     .maybeSingle();
   if (error) {
     throw new Error("No se ha podido cargar la orden.", { cause: error });
@@ -260,6 +265,7 @@ export async function getPrintableWorkOrder(id: string): Promise<PrintableWorkOr
     description: data.description,
     mileageKm: data.mileage_km,
     createdAt: data.created_at,
+    workshopEntryAt: earliest(data.entries.map((entry) => entry.changed_at)),
     vehicle,
     customer: { name: customer.name, taxId: customer.tax_id, phone: customer.phone },
     lines: lines.map(toLine),
@@ -443,6 +449,14 @@ function toRow(input: WorkOrderLineInput) {
     quantity_hundredths: input.quantity,
     unit_price_cents: input.unitPrice,
   };
+}
+
+/** La fecha (ISO) más antigua de la lista, o `null` si está vacía. */
+function earliest(dates: string[]): string | null {
+  return dates.reduce<string | null>(
+    (first, date) => (first === null || Date.parse(date) < Date.parse(first) ? date : first),
+    null,
+  );
 }
 
 /** Líneas en el orden en que se añadieron. */

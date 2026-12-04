@@ -39,7 +39,30 @@ export function workOrderDocumentTitle(status: WorkOrderStatus): string {
   return WORK_ORDER_DOCUMENT_TITLES[workOrderDocumentKind(status)];
 }
 
-/** Texto de validez que lleva el documento, o `null` si no lleva (orden de reparación). */
+/**
+ * Texto de validez que lleva el documento, o `null` si no lleva: solo los presupuestos aún
+ * vigentes (presupuestada o aceptada). Ni el rechazado ni la orden de reparación.
+ */
 export function workOrderDocumentValidity(status: WorkOrderStatus): string | null {
-  return workOrderDocumentKind(status) === "quote" ? QUOTE_VALIDITY_TEXT : null;
+  return workOrderDocumentKind(status) === "quote" && status !== "rejected"
+    ? QUOTE_VALIDITY_TEXT
+    : null;
+}
+
+/** Marca del presupuesto rechazado, que sale también al imprimir. */
+export const REJECTED_QUOTE_MARK = "Rechazado";
+
+/** Marca visible que lleva el documento (solo el presupuesto rechazado), o `null`. */
+export function workOrderDocumentMark(status: WorkOrderStatus): string | null {
+  return workOrderDocumentKind(status) === "quote" && status === "rejected"
+    ? REJECTED_QUOTE_MARK
+    : null;
+}
+
+/**
+ * Indica si el documento lleva, además de la fecha del presupuesto, la de entrada en taller:
+ * solo la orden de reparación.
+ */
+export function showsWorkshopEntryDate(status: WorkOrderStatus): boolean {
+  return workOrderDocumentKind(status) === "repair_order";
 }

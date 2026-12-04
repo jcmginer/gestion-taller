@@ -7,7 +7,12 @@ import { WorkOrderTotalsSummary } from "@/components/work-order-totals";
 import { getPrintableWorkOrder, type WorkOrderLine } from "@/lib/data/work-orders";
 import { getCurrentWorkshop, type Workshop } from "@/lib/data/workshops";
 import { formatDate, formatEuros, formatKilometres, formatPhone } from "@/lib/format";
-import { workOrderDocumentTitle, workOrderDocumentValidity } from "@/lib/work-order-document";
+import {
+  showsWorkshopEntryDate,
+  workOrderDocumentMark,
+  workOrderDocumentTitle,
+  workOrderDocumentValidity,
+} from "@/lib/work-order-document";
 import { formatLineQuantity, LINE_KIND_LABELS } from "@/lib/work-orders";
 
 export const metadata: Metadata = { title: "Imprimir orden" };
@@ -42,6 +47,7 @@ async function PrintableDocument({ id }: { id: string }) {
   }
   const title = workOrderDocumentTitle(order.status);
   const validity = workOrderDocumentValidity(order.status);
+  const mark = workOrderDocumentMark(order.status);
 
   return (
     <div className="flex flex-col gap-4">
@@ -60,13 +66,34 @@ async function PrintableDocument({ id }: { id: string }) {
             <h1 id="document-title" className="text-2xl font-bold">
               {title}
             </h1>
+            {mark ? (
+              // Marca visible también en papel: sin `print:hidden` y con borde (no depende
+              // de que se impriman los colores de fondo).
+              <p
+                className="self-start rounded border-2 border-red-700 px-2 py-0.5 text-lg font-bold tracking-wide text-red-700 uppercase sm:self-end print:self-end"
+                data-testid="document-mark"
+              >
+                {mark}
+              </p>
+            ) : null}
             <dl className="flex flex-col gap-1 text-sm">
               <InlineData label="Número" className={END_ON_WIDE}>
                 <span className="font-mono font-semibold">{order.code}</span>
               </InlineData>
-              <InlineData label="Fecha" className={END_ON_WIDE}>
+              <InlineData label="Fecha del presupuesto" className={END_ON_WIDE}>
                 <time dateTime={order.createdAt}>{formatDate(order.createdAt)}</time>
               </InlineData>
+              {showsWorkshopEntryDate(order.status) ? (
+                <InlineData label="Fecha de entrada en taller" className={END_ON_WIDE}>
+                  {order.workshopEntryAt ? (
+                    <time dateTime={order.workshopEntryAt}>
+                      {formatDate(order.workshopEntryAt)}
+                    </time>
+                  ) : (
+                    "Sin registrar"
+                  )}
+                </InlineData>
+              ) : null}
             </dl>
           </div>
         </header>
@@ -160,7 +187,7 @@ function WorkshopDetails({ workshop }: { workshop: Workshop }) {
   );
 }
 
-/** Etiqueta y valor en la misma línea, dentro de un `<dl>`: «Fecha: 4 de diciembre de 2026». */
+/** Etiqueta y valor en la misma línea, dentro de un `<dl>`: «Número: OR-2026-0001». */
 function InlineData({
   label,
   children,

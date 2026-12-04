@@ -48,6 +48,15 @@ function field(page: Page, label: string) {
   return page.getByRole("textbox", { name: label, exact: true });
 }
 
+/**
+ * Texto visible de la pantalla actual. Next.js conserva ocultas (no visibles) las pantallas
+ * anteriores, y en el build de producción el mismo texto puede seguir ahí: p. ej. «Cliente: …»
+ * en la tarjeta de la búsqueda y en el alta de la orden, o un error de un formulario anterior.
+ */
+function visibleText(page: Page, text: string | RegExp, options?: { exact?: boolean }) {
+  return page.getByText(text, options).filter({ visible: true });
+}
+
 function linesRegion(page: Page) {
   return page.getByRole("region", { name: "Líneas" });
 }
@@ -83,8 +92,8 @@ test("abre una orden desde la ficha del vehículo, avisa si los kilómetros baja
   await history.getByRole("link", { name: "Nueva orden" }).click();
 
   await expect(page.getByRole("heading", { name: "Nueva orden", level: 1 })).toBeVisible();
-  await expect(page.getByText("Cliente: Ana García")).toBeVisible();
-  await expect(page.getByText(/Último registrado: 120\.000 km\./)).toBeVisible();
+  await expect(visibleText(page, "Cliente: Ana García")).toBeVisible();
+  await expect(visibleText(page, /Último registrado: 120\.000 km\./)).toBeVisible();
   const description = field(page, "Avería o trabajo a realizar");
   const mileage = field(page, "Kilómetros");
   const confirm = page.getByRole("checkbox", { name: /Confirmo que los kilómetros son correctos/ });
@@ -92,8 +101,8 @@ test("abre una orden desde la ficha del vehículo, avisa si los kilómetros baja
 
   // Sin datos: errores junto a cada campo.
   await submitForm(page, "Crear orden");
-  await expect(page.getByText("Describe la avería o el trabajo a realizar.")).toBeVisible();
-  await expect(page.getByText("Escribe los kilómetros del vehículo.")).toBeVisible();
+  await expect(visibleText(page, "Describe la avería o el trabajo a realizar.")).toBeVisible();
+  await expect(visibleText(page, "Escribe los kilómetros del vehículo.")).toBeVisible();
   await expect(mileage).toHaveAttribute("aria-invalid", "true");
 
   // Kilómetros con decimales.
@@ -101,14 +110,15 @@ test("abre una orden desde la ficha del vehículo, avisa si los kilómetros baja
   await mileage.fill("119,5");
   await submitForm(page, "Crear orden");
   await expect(
-    page.getByText("Escribe los kilómetros como un número entero, sin decimales."),
+    visibleText(page, "Escribe los kilómetros como un número entero, sin decimales."),
   ).toBeVisible();
 
   // Menos kilómetros que los últimos registrados: aviso y casilla de confirmación.
   await mileage.fill("119.000");
   await submitForm(page, "Crear orden");
   await expect(
-    page.getByText(
+    visibleText(
+      page,
       "Son menos que el último kilometraje registrado (120.000 km). Si es correcto (cambio de cuadro, error de lectura), marca la casilla para confirmarlo.",
     ),
   ).toBeVisible();
@@ -119,7 +129,7 @@ test("abre una orden desde la ficha del vehículo, avisa si los kilómetros baja
 
   // Sin marcar la casilla tampoco se guarda.
   await submitForm(page, "Crear orden");
-  await expect(page.getByText(/^Son menos que el último kilometraje registrado/)).toBeVisible();
+  await expect(visibleText(page, /^Son menos que el último kilometraje registrado/)).toBeVisible();
   await expect(page).toHaveURL(`/vehicles/${vehicleId}/work-orders/new`);
 
   // Con la casilla marcada se crea la orden presupuestada, con su número del año.
@@ -132,7 +142,7 @@ test("abre una orden desde la ficha del vehículo, avisa si los kilómetros baja
   await expect(page).toHaveURL(/\/work-orders\/[0-9a-f-]{36}$/);
   const orderUrl = page.url();
   const data = page.getByRole("region", { name: "Datos de la orden" });
-  await expect(page.getByText("Presupuestada", { exact: true })).toBeVisible();
+  await expect(visibleText(page, "Presupuestada", { exact: true })).toBeVisible();
   await expect(data.getByText("119.000 km")).toBeVisible();
   await expect(
     data.getByText("Confirmado aunque eran menos que los últimos registrados."),
@@ -156,8 +166,8 @@ test("abre una orden desde la ficha del vehículo, avisa si los kilómetros baja
   await expect(hourPrice).toHaveValue("45,00");
 
   await submitForm(page, "Añadir línea");
-  await expect(page.getByText("Escribe la descripción.")).toBeVisible();
-  await expect(page.getByText("Escribe las horas.")).toBeVisible();
+  await expect(visibleText(page, "Escribe la descripción.")).toBeVisible();
+  await expect(visibleText(page, "Escribe las horas.")).toBeVisible();
 
   await lineDescription.fill("Cambio de pastillas");
   for (const [value, message] of [
@@ -168,13 +178,13 @@ test("abre una orden desde la ficha del vehículo, avisa si los kilómetros baja
   ] as const) {
     await hours.fill(value);
     await submitForm(page, "Añadir línea");
-    await expect(page.getByText(message, { exact: true })).toBeVisible();
+    await expect(visibleText(page, message, { exact: true })).toBeVisible();
     await expect(hours).toHaveAttribute("aria-invalid", "true");
     await expect(hours).toHaveValue(value);
   }
   await hourPrice.fill("45,555");
   await submitForm(page, "Añadir línea");
-  await expect(page.getByText("El precio admite como mucho 2 decimales.")).toBeVisible();
+  await expect(visibleText(page, "El precio admite como mucho 2 decimales.")).toBeVisible();
 
   await hours.fill("1,25");
   await hourPrice.fill("45");
@@ -223,7 +233,7 @@ test("abre una orden desde la ficha del vehículo, avisa si los kilómetros baja
   await expect(field(page, "Precio por hora, sin IVA")).toHaveValue("30,00");
   await field(page, "Horas").fill("");
   await submitForm(page, "Guardar cambios");
-  await expect(page.getByText("Escribe las horas.")).toBeVisible();
+  await expect(visibleText(page, "Escribe las horas.")).toBeVisible();
   await field(page, "Horas").fill("0,75");
   await field(page, "Precio por hora, sin IVA").fill("33,33");
   await submitForm(page, "Guardar cambios");
@@ -289,18 +299,21 @@ test("abre una orden desde «Órdenes» buscando el vehículo por matrícula", a
     .getByRole("link", { name: "Órdenes" })
     .click();
   await expect(page).toHaveURL("/work-orders");
-  await expect(page.getByText("Aún no tienes órdenes de reparación.")).toBeVisible();
+  await expect(visibleText(page, "Aún no tienes órdenes de reparación.")).toBeVisible();
 
   await page.getByRole("link", { name: "Nueva orden" }).click();
   await expect(page).toHaveURL("/work-orders/new");
   await expect(page.getByRole("heading", { name: "Nueva orden", level: 1 })).toBeVisible();
+  // Se espera a que la página termine de cargar (sin «Buscando vehículos…» pendiente).
+  await expect(page.getByRole("status")).toHaveCount(0);
   const searchBox = page.getByRole("searchbox", { name: "Matrícula del vehículo" });
 
   // Sin resultados.
   await searchBox.fill("zz");
   await searchBox.press("Enter");
+  await expect(page).toHaveURL("/work-orders/new?q=zz");
   await expect(
-    page.getByText("No hay vehículos con una matrícula que contenga «zz»."),
+    visibleText(page, "No hay vehículos con una matrícula que contenga «zz»."),
   ).toBeVisible();
 
   // Parcial, en minúsculas y con guion: dos vehículos.
@@ -313,7 +326,7 @@ test("abre una orden desde «Órdenes» buscando el vehículo por matrícula", a
   await results.getByRole("link", { name: /9934BCF/ }).click();
 
   await expect(page.getByRole("heading", { name: "Nueva orden", level: 1 })).toBeVisible();
-  await expect(page.getByText("Cliente: Luis Pérez")).toBeVisible();
+  await expect(visibleText(page, "Cliente: Luis Pérez")).toBeVisible();
   await field(page, "Avería o trabajo a realizar").fill("Revisión de los 50.000");
   await field(page, "Kilómetros").fill("50 120");
   await submitForm(page, "Crear orden");
@@ -321,13 +334,13 @@ test("abre una orden desde «Órdenes» buscando el vehículo por matrícula", a
   await expect(page.getByRole("heading", { name: `OR-${year}-0001`, level: 1 })).toBeVisible({
     timeout: SERVER_ACTION_TIMEOUT,
   });
-  await expect(page.getByText("50.120 km")).toBeVisible();
+  await expect(visibleText(page, "50.120 km")).toBeVisible();
 
   // Sin precio por hora en el taller, la mano de obra empieza sin precio.
   await linesRegion(page).getByRole("link", { name: "Añadir mano de obra" }).click();
   await expect(field(page, "Precio por hora, sin IVA")).toHaveValue("");
   await expect(
-    page.getByText("En euros. Puedes fijar un precio por hora en Ajustes del taller."),
+    visibleText(page, "En euros. Puedes fijar un precio por hora en Ajustes del taller."),
   ).toBeVisible();
 
   // Segunda orden, con la matrícula completa: el número sigue.
@@ -381,14 +394,14 @@ test("ajustes del taller: el precio por hora se guarda y se propone en la mano d
   ] as const) {
     await rate.fill(value);
     await submitForm(page, "Guardar ajustes");
-    await expect(page.getByText(message, { exact: true })).toBeVisible();
+    await expect(visibleText(page, message, { exact: true })).toBeVisible();
     await expect(rate).toHaveAttribute("aria-invalid", "true");
     await expect(rate).toHaveValue(value);
   }
 
   await rate.fill("42,5");
   await submitForm(page, "Guardar ajustes");
-  await expect(page.getByText("Ajustes guardados.")).toBeVisible();
+  await expect(visibleText(page, "Ajustes guardados.")).toBeVisible();
   await expect(rate).toHaveValue("42,50");
   await expect(rate).toHaveAttribute("aria-invalid", "false");
 
@@ -399,7 +412,10 @@ test("ajustes del taller: el precio por hora se guarda y se propone en la mano d
   const hourPrice = field(page, "Precio por hora, sin IVA");
   await expect(hourPrice).toHaveValue("42,50");
   await expect(
-    page.getByText("En euros. Es el precio por hora del taller; puedes cambiarlo para esta línea."),
+    visibleText(
+      page,
+      "En euros. Es el precio por hora del taller; puedes cambiarlo para esta línea.",
+    ),
   ).toBeVisible();
   await field(page, "Trabajo").fill("Revisión");
   await field(page, "Horas").fill("2");
@@ -414,7 +430,7 @@ test("ajustes del taller: el precio por hora se guarda y se propone en la mano d
   await expect(rate).toHaveValue("42,50");
   await rate.fill("");
   await submitForm(page, "Guardar ajustes");
-  await expect(page.getByText("Ajustes guardados.")).toBeVisible();
+  await expect(visibleText(page, "Ajustes guardados.")).toBeVisible();
   await expect(rate).toHaveValue("");
   await page.goto("/");
   await expect(panelRate).toHaveText("Sin indicar");
@@ -483,7 +499,7 @@ test("una orden o una línea de otro taller muestra «no encontrada»", async ({
     ).toBeVisible();
     await page.goto("/work-orders/new?q=9999");
     await expect(
-      page.getByText("No hay vehículos con una matrícula que contenga «9999»."),
+      visibleText(page, "No hay vehículos con una matrícula que contenga «9999»."),
     ).toBeVisible();
   } finally {
     await deleteTestUser(other);
@@ -591,4 +607,29 @@ test("las pantallas de órdenes y ajustes caben en 360 px y sus controles miden 
   await submitForm(page, "Crear orden");
   await expect(page.getByRole("checkbox")).toBeVisible();
   await expectFitsAndTouchable("aviso de kilómetros");
+});
+
+test("lo escrito en un cuadro de búsqueda mientras la página carga no se pierde", async ({
+  page,
+}) => {
+  await seedCustomers(user, []);
+  await loginThroughUi(page, user);
+
+  for (const [path, label] of [
+    ["/work-orders/new", "Matrícula del vehículo"],
+    ["/vehicles", "Buscar por matrícula"],
+    ["/customers", "Buscar por nombre o teléfono"],
+  ] as const) {
+    // Se escribe en cuanto aparece el cuadro, sin esperar a que llegue el resto de la página.
+    await page.goto(path, { waitUntil: "commit" });
+    const searchBox = page.getByRole("searchbox", { name: label });
+    await searchBox.fill("abc");
+    const typedInto = await searchBox.elementHandle();
+
+    // Cuando termina de cargar, es el mismo cuadro y conserva lo escrito.
+    await page.waitForLoadState("load");
+    await expect(page.getByRole("status")).toHaveCount(0);
+    expect(await typedInto?.evaluate((input) => input.isConnected), path).toBe(true);
+    await expect(searchBox, path).toHaveValue("abc");
+  }
 });

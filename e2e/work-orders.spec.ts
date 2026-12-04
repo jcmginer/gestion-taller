@@ -1,7 +1,9 @@
 import type { Page } from "@playwright/test";
 import {
+  euros,
   expect,
   expectFitsAndTouchable,
+  madridYear,
   SERVER_ACTION_TIMEOUT,
   submitForm,
   test,
@@ -28,18 +30,6 @@ test.afterEach(async ({ page }) => {
   await page.close();
   await deleteTestUser(user);
 });
-
-/** Año actual en España: el que lleva el número de las órdenes. */
-function madridYear(): string {
-  return new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Europe/Madrid" }).format(
-    new Date(),
-  );
-}
-
-/** Importe tal como lo muestra la app («129,30 €», con espacio duro antes del símbolo). */
-function euros(amount: string): RegExp {
-  return new RegExp(`^${amount.replace(/\./g, "\\.")}\\s€$`);
-}
 
 /** Comprueba la base imponible, el IVA y el total de la orden abierta. */
 async function expectTotals(page: Page, base: string, vat: string, total: string) {

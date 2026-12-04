@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ButtonLink } from "@/components/button-link";
 import { EmptyState } from "@/components/empty-state";
-import { SearchForm } from "@/components/search-form";
 import { VehicleCards } from "@/components/vehicle-cards";
+import { VehicleSearchForm } from "@/components/vehicle-search-form";
 import { listVehicles, type VehicleListItem } from "@/lib/data/vehicles";
 import { readSearchQuery } from "@/lib/search";
 
@@ -35,17 +35,6 @@ export default function VehiclesPage({ searchParams }: PageProps<"/vehicles">) {
         <VehicleList query={query} />
       </Suspense>
     </div>
-  );
-}
-
-function VehicleSearchForm() {
-  return (
-    <SearchForm
-      action="/vehicles"
-      id="vehicle-search"
-      label="Buscar por matrícula"
-      autoCapitalize="characters"
-    />
   );
 }
 

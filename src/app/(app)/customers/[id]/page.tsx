@@ -7,7 +7,7 @@ import { ButtonLink } from "@/components/button-link";
 import { EmptyState } from "@/components/empty-state";
 import { getCustomer } from "@/lib/data/customers";
 import { listCustomerVehicles } from "@/lib/data/vehicles";
-import { formatPhone } from "@/lib/format";
+import { formatPhone, phoneHref } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Cliente" };
 
@@ -57,7 +57,7 @@ async function CustomerDetails({ id }: { id: string }) {
             <dt className="text-sm text-slate-500">Teléfono</dt>
             <dd>
               <a
-                href={`tel:+34${customer.phone}`}
+                href={phoneHref(customer.phone)}
                 className="inline-flex min-h-11 items-center font-medium underline underline-offset-2"
               >
                 {formatPhone(customer.phone)}

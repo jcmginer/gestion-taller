@@ -86,3 +86,15 @@ export async function expectFitsAndTouchable(page: Page, label: string): Promise
 export function workOrderHeader(page: Page) {
   return page.getByTestId("work-order-header").filter({ visible: true });
 }
+
+/** Año actual en España: el que lleva el número de las órdenes. */
+export function madridYear(): string {
+  return new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Europe/Madrid" }).format(
+    new Date(),
+  );
+}
+
+/** Importe tal como lo muestra la app («129,30 €», con espacio duro antes del símbolo). */
+export function euros(amount: string): RegExp {
+  return new RegExp(`^${amount.replace(/\./g, "\\.")}\\s€$`);
+}

@@ -8,8 +8,10 @@ type WorkOrderCardProps = {
   id: string;
   /** Número para mostrar: «OR-2026-0001». */
   code: string;
-  status: WorkOrderStatus;
-  totalCents: number;
+  /** Estado; si se omite (p. ej. en una lista de un solo estado), no se muestra. */
+  status?: WorkOrderStatus;
+  /** Total con IVA en céntimos; si se omite, no se muestra. */
+  totalCents?: number;
   /** Datos propios de cada lista (matrícula y cliente, fecha y kilómetros...). */
   children: ReactNode;
 };
@@ -23,10 +25,12 @@ export function WorkOrderCard({ id, code, status, totalCents, children }: WorkOr
     >
       <span className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono font-semibold">{code}</span>
-        <WorkOrderStatusBadge status={status} />
+        {status === undefined ? null : <WorkOrderStatusBadge status={status} />}
       </span>
       {children}
-      <span className="font-semibold">Total: {formatEuros(totalCents)}</span>
+      {totalCents === undefined ? null : (
+        <span className="font-semibold">Total: {formatEuros(totalCents)}</span>
+      )}
     </Link>
   );
 }

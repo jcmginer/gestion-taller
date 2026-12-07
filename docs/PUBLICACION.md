@@ -33,9 +33,21 @@ where tax_id is not null and not public.is_valid_spanish_tax_id(tax_id);
 
 ### 1.2 Aplicar las migraciones
 
+`npm run db:push` ejecuta `supabase db push --remote`: aplica las migraciones pendientes al proyecto vinculado con `npx supabase link`, que es el de producción. Sin `--remote`, la CLI de Supabase (3.5.0, la del proyecto) las aplicaría a la base local.
+
+Para ver antes qué migraciones aplicaría, sin aplicarlas:
+
+```bash
+npm run db:push -- --dry-run
+```
+
+Y para aplicarlas:
+
 ```bash
 npm run db:push
 ```
+
+La contraseña de la base de datos del proyecto se le puede pasar con `--password` (`-p`); no la escribas en el comando, porque quedaría en el historial de la terminal.
 
 ### 1.3 Registro público desactivado
 

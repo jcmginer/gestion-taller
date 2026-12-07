@@ -4,6 +4,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+## [0.1.0] - 2026-12-04
+
 ### Añadido
 
 - Base del proyecto: Next.js 16, TypeScript estricto, Tailwind, Prettier y ESLint.
@@ -45,3 +47,6 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ### Corregido
 
 - Lo que se escribe en el cuadro de búsqueda de Clientes, Vehículos o «Nueva orden» mientras la página aún está cargando ya no se borra al terminar la carga (#4).
+
+[Sin publicar]: https://github.com/jcmginer/gestion-taller/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/jcmginer/gestion-taller/releases/tag/v0.1.0

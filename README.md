@@ -84,21 +84,21 @@ No hay registro público: el administrador da de alta a cada usuario en Supabase
 
 ## Scripts
 
-| Script              | Qué hace                                                                       |
-| ------------------- | ------------------------------------------------------------------------------ |
-| `npm run dev`       | Servidor de desarrollo                                                         |
-| `npm run build`     | Build de producción                                                            |
-| `npm run build:e2e` | Build contra Supabase local para las e2e en modo CI                            |
-| `npm run demo:seed` | Carga el usuario de prueba y su «Taller Demo» ([detalle](docs/PUBLICACION.md)) |
-| `npm run lint`      | ESLint sin avisos permitidos                                                   |
-| `npm run typecheck` | Comprobación de tipos                                                          |
-| `npm run format`    | Formatea con Prettier                                                          |
-| `npm test`          | Pruebas unitarias                                                              |
-| `npm run test:e2e`  | Pruebas e2e en escritorio, Android e iPhone                                    |
-| `npm run db:start`  | Arranca Supabase local en Docker                                               |
-| `npm run db:reset`  | Recrea la base local aplicando las migraciones                                 |
-| `npm run db:types`  | Genera los tipos de TypeScript desde el esquema                                |
-| `npm run db:push`   | Aplica las migraciones a producción (solo desde `main`)                        |
+| Script              | Qué hace                                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| `npm run dev`       | Servidor de desarrollo                                                                                    |
+| `npm run build`     | Build de producción                                                                                       |
+| `npm run build:e2e` | Build contra Supabase local para las e2e en modo CI                                                       |
+| `npm run demo:seed` | Carga el usuario de prueba y su «Taller Demo» ([detalle](docs/PUBLICACION.md))                            |
+| `npm run lint`      | ESLint sin avisos permitidos                                                                              |
+| `npm run typecheck` | Comprobación de tipos                                                                                     |
+| `npm run format`    | Formatea con Prettier                                                                                     |
+| `npm test`          | Pruebas unitarias                                                                                         |
+| `npm run test:e2e`  | Pruebas e2e en escritorio, Android e iPhone                                                               |
+| `npm run db:start`  | Arranca Supabase local en Docker                                                                          |
+| `npm run db:reset`  | Recrea la base local aplicando las migraciones                                                            |
+| `npm run db:types`  | Genera los tipos de TypeScript desde el esquema                                                           |
+| `npm run db:push`   | Aplica las migraciones al proyecto vinculado, producción (`supabase db push --remote`; solo desde `main`) |
 
 ## Documentación
 
